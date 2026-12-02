@@ -1,0 +1,16 @@
+{
+  "name": "FG Mantenimientos",
+  "short_name": "FG Mantenimientos",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#f3f5f8",
+  "theme_color": "#142d50",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

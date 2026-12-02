@@ -1,0 +1,34 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function admin() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false; // Crear manualmente desde Firebase Console.
+    }
+    match /services/{serviceId} {
+      allow read: if signedIn();
+      allow create, update, delete: if admin();
+    }
+    match /slots/{slotId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.bookingUser == request.auth.uid;
+      allow delete: if admin();
+      allow update: if false;
+    }
+    match /bookings/{bookingId} {
+      allow read: if admin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == "Pendiente";
+      allow update: if admin();
+      allow delete: if false;
+    }
+  }
+}

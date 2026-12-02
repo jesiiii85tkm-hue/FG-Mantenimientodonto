@@ -1,0 +1,48 @@
+FG MANTENIMIENTOS — PRIMERA VERSIÓN
+====================================
+
+Qué incluye
+-----------
+- Registro abierto e inicio de sesión por correo y contraseña.
+- Catálogo de servicios con precios editables por administración.
+- Solicitud de turnos para técnico de Morón o Florencio Varela.
+- Bloqueo del mismo horario para el mismo técnico mediante transacción de Firestore.
+- Panel administrador para ver solicitudes, cancelar y liberar el horario, y ocultar/reactivar servicios.
+- PWA instalable desde el navegador.
+
+IMPORTANTE
+----------
+Esta versión es una base funcional para configurar y probar. No está publicada ni conectada a tu cuenta todavía.
+Para usarla online necesitás crear el proyecto Firebase y pegar sus claves. El plan Spark de Firebase tiene uso gratuito con límites; si el uso supera esos límites, puede requerir pasar a un plan pago. No cargues datos sensibles de pacientes.
+
+CONFIGURACIÓN GRATUITA
+----------------------
+1. Entrá a https://console.firebase.google.com/ con tu cuenta Google.
+2. Creá un proyecto llamado, por ejemplo, fg-mantenimientos.
+3. En Authentication > Sign-in method, habilitá "Email/Password".
+4. En Firestore Database, creá una base de datos.
+5. En la configuración del proyecto, agregá una aplicación Web (</>) y copiá el objeto firebaseConfig.
+6. Abrí app.js y reemplazá los valores PEGAR_... dentro de firebaseConfig por los datos reales.
+7. En Firestore > Rules, pegá el contenido de firestore.rules y publicalo.
+8. Registrá tu propia cuenta desde la aplicación.
+9. En Firestore > Data, creá manualmente una colección llamada "admins". Como ID del documento usá el UID de tu usuario (Authentication > Users). El documento puede tener un campo cualquiera, por ejemplo role: "admin". Esto habilita el panel de administración para esa cuenta.
+10. Para cargar los primeros servicios, ingresá con tu cuenta administradora y usá "Administración".
+
+PUBLICAR GRATIS
+---------------
+Opción sencilla: GitHub Pages (gratuito para repositorios públicos).
+1. Creá una cuenta en https://github.com/ y un repositorio público nuevo.
+2. Subí todos los archivos de esta carpeta a la raíz del repositorio.
+3. En Settings > Pages, elegí Deploy from a branch, rama main y carpeta /(root).
+4. Esperá a que GitHub Pages te muestre la dirección pública.
+5. Abrí esa dirección en Chrome del celular y elegí "Agregar a pantalla principal" o "Instalar aplicación".
+
+NOTAS PARA LA PRÓXIMA ETAPA
+---------------------------
+- Los horarios iniciales son de 09:00 a 17:00, en bloques de 1 hora. Se pueden cambiar en app.js (const times).
+- La agenda diferencia a los técnicos de Morón y Florencio Varela. Cada uno puede recibir una reserva en el mismo horario, pero no dos reservas para el mismo técnico.
+- La reserva queda como "Pendiente"; la aplicación informa que FG debe confirmar.
+- El catálogo empieza vacío: la administradora carga los trabajos y precios.
+- Esta primera versión no envía notificaciones por WhatsApp ni correo, no procesa pagos y no incluye recuperación personalizada de contraseña.
+- Antes de usarla con clientes reales, conviene probar registro, permisos, reservas simultáneas y cancelaciones.
+- El control de disponibilidad se basa en bloques exactos de una hora. Para servicios de distinta duración habrá que ampliar el cálculo de solapamientos.
