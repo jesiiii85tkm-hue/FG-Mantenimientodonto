@@ -4,7 +4,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateD
 
 // 1) Reemplazá estos datos por la configuración de tu proyecto Firebase.
 const firebaseConfig = {
-  apiKey: "PEGAR_API_KEY",
+apiKey: "AIzaSyAMVLTMMVD3oV1jkbrf31w8zL5Hrgexbsc",  apiKey: "PEGAR_API_KEY",
   authDomain: "PEGAR_PROJECT_ID.firebaseapp.com",
   projectId: "PEGAR_PROJECT_ID",
   storageBucket: "PEGAR_PROJECT_ID.appspot.com",
