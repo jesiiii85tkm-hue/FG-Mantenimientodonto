@@ -4,12 +4,12 @@ import { getFirestore, collection, doc, getDoc, getDocs, addDoc, setDoc, updateD
 
 // 1) Reemplazá estos datos por la configuración de tu proyecto Firebase.
 const firebaseConfig = {
-apiKey: "AIzaSyAMVLTMMVD3oV1jkbrf31w8zL5Hrgexbsc",  apiKey: "PEGAR_API_KEY",
-  authDomain: "PEGAR_PROJECT_ID.firebaseapp.com",
-  projectId: "PEGAR_PROJECT_ID",
-  storageBucket: "PEGAR_PROJECT_ID.appspot.com",
-  messagingSenderId: "PEGAR_SENDER_ID",
-  appId: "PEGAR_APP_ID"
+  apiKey: "AIzaSyAMVLTMMVD3oV1jkbrf31w8zL5Hrgexbsc",
+  authDomain: "fg-mantenimiento-odonto.firebaseapp.com",
+  projectId: "fg-mantenimiento-odonto",
+  storageBucket: "fg-mantenimiento-odonto.firebasestorage.app",
+  messagingSenderId: "312006828969",
+  appId: "1:312006828969:web:1d67706e3317878fe71ab8"
 };
 
 const app = initializeApp(firebaseConfig);
