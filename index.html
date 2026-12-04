@@ -77,6 +77,33 @@
       <div class="section-heading"><div><span class="eyebrow">RESERVA ONLINE</span><h2>Solicitar un turno</h2></div><p class="muted">Elegí técnico, fecha y horario disponible.</p></div>
       <div class="panel form-panel">
         <label>Servicio<select id="serviceSelect"><option value="">Elegí un servicio</option></select></label>
+       <label>Nombre del consultorio
+  <input id="clinicName" type="text" placeholder="Nombre del consultorio">
+</label>
+
+<label>Teléfono de contacto
+  <input id="phone" type="tel" placeholder="Tu teléfono">
+</label>
+
+<label>Provincia
+  <select id="province">
+    <option value="">Elegí una opción</option>
+    <option value="CABA">Capital Federal (CABA)</option>
+    <option value="Buenos Aires">Provincia de Buenos Aires</option>
+  </select>
+</label>
+
+<label>Localidad o barrio
+  <input id="location" type="text" placeholder="Ej. Florencio Varela, Palermo">
+</label>
+
+<label>Dirección exacta
+  <input id="address" type="text" placeholder="Calle, número, piso y departamento">
+</label>
+
+<label>Ubicación de Google Maps
+  <input id="mapsLink" type="url" placeholder="Pegá el enlace de ubicación">
+</label>
         <label>Sede / técnico
           <select id="technician"><option value="Morón">Técnico de Morón</option><option value="Florencio Varela">Técnico de Florencio Varela</option></select>
         </label>
