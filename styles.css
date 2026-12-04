@@ -32,7 +32,7 @@ main{max-width:1180px;margin:30px auto;padding:0 20px;min-height:72vh}
 .hero-copy p{color:#d8e7f6;max-width:430px;line-height:1.6;font-size:15px}
 .hero-button{margin-top:14px;background:linear-gradient(90deg,#0798df,#20b9ef);border-radius:30px;padding:14px 22px}
 .hero-button span{font-size:18px;margin-left:10px}
-.hero-photo{min-height:360px;position:relative;background:linear-gradient(90deg,#123e70 0%,#123e7040 22%,#123e7000 60%),url('https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=1200&q=85') center/cover}
+.hero-photo{min-height:360px;position:relative;background:linear-gradient(90deg,#123e70 0%,#123e7040 22%,#123e7000 60%),url('imagenes/portada-sillon.jpg') center/cover}
 .hero-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 55%,#087fc733)}
 .photo-caption{position:absolute;bottom:22px;right:22px;max-width:230px;background:#ffffffed;color:var(--navy);padding:12px 15px;border-radius:12px;font-size:12px;font-weight:800;box-shadow:var(--shadow)}
 .benefits{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid var(--line);border-radius:17px;padding:18px 10px;margin:-22px 26px 38px;position:relative;z-index:1;box-shadow:var(--shadow)}
@@ -94,12 +94,12 @@ footer span{color:#718198}
 /* Mejora visual: fotografías en las tarjetas del catálogo */
 .service{position:relative;overflow:hidden;padding:0 18px 18px;border:1px solid #dfe8f1}
 .service::before{content:"";display:block;height:158px;margin:0 -18px 17px;background-size:cover;background-position:center; background-color:#eaf3f9}
-.service:nth-child(6n+1)::before{background-image:url('https://images.unsplash.com/photo-1606811971618-4486d14f3f99?auto=format&fit=crop&w=900&q=85')}
-.service:nth-child(6n+2)::before{background-image:url('https://images.unsplash.com/photo-1609840114035-3c981b782dfe?auto=format&fit=crop&w=900&q=85')}
-.service:nth-child(6n+3)::before{background-image:url('https://images.unsplash.com/photo-1629909613654-28e377c37b09?auto=format&fit=crop&w=900&q=85')}
-.service:nth-child(6n+4)::before{background-image:url('https://images.unsplash.com/photo-1588776814546-1ffcf47267a5?auto=format&fit=crop&w=900&q=85')}
-.service:nth-child(6n+5)::before{background-image:url('https://images.unsplash.com/photo-1606265752439-1f18756aa46?auto=format&fit=crop&w=900&q=85')}
-.service:nth-child(6n)::before{background-image:url('https://images.unsplash.com/photo-1598256989800-fe5f95da9787?auto=format&fit=crop&w=900&q=85')}
+.service:nth-child(6n+1)::before{background-image:url('imagenes/servicio-turbina.jpg')}
+.service:nth-child(6n+2)::before{background-image:url('imagenes/servicio-sillon.jpg')}
+.service:nth-child(6n+3)::before{background-image:url('imagenes/servicio-mangueras.jpg')}
+.service:nth-child(6n+4)::before{background-image:url('imagenes/servicio-equipo.jpg')}
+.service:nth-child(6n+5)::before{background-image:url('imagenes/servicio-tecnico.jpg')}
+.service:nth-child(6n)::before{background-image:url('imagenes/servicio-turbina.jpg')}
 .service b{display:block;margin-bottom:8px;font-size:17px}
 .service p{min-height:42px}
 .service .price{display:inline-block;background:#eaf6fc;color:#087fc7;padding:8px 12px;border-radius:10px;font-size:19px}
