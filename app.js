@@ -59,13 +59,34 @@ async function loadServices(){
   $("services").innerHTML="";
   $("serviceSelect").innerHTML='<option value="">Elegí un servicio</option>';
   servicesCache.forEach(s=>{
-    const card=document.createElement("article");card.className="service";
-    card.innerHTML=`<b></b><p class="muted"></p><div class="price"></div><button>Elegir servicio</button>`;
-    card.querySelector("b").textContent=s.name;
-    card.querySelector("p").textContent=s.description||"Servicio técnico odontológico";
-    card.querySelector(".price").textContent=money(s.price);
-    card.querySelector("button").onclick=()=>{$("serviceSelect").value=s.id;showTab("booking");};
-    $("services").append(card);
+  const card=document.createElement("article");
+card.className="service";
+
+if(s.imageUrl){
+  const img=document.createElement("img");
+  img.className="service-image";
+  img.src=s.imageUrl;
+  img.alt=s.name;
+  card.append(img);
+}
+
+const name=document.createElement("b");
+name.textContent=s.name;
+
+const description=document.createElement("p");
+description.className="muted";
+description.textContent=s.description||"Servicio técnico odontológico";
+
+const price=document.createElement("div");
+price.className="price";
+price.textContent=money(s.price);
+
+const button=document.createElement("button");
+button.textContent="Elegir servicio";
+button.onclick=()=>{$("serviceSelect").value=s.id;showTab("booking");};
+
+card.append(name,description,price,button);
+$("services").append(card);
     const opt=document.createElement("option");opt.value=s.id;opt.textContent=`${s.name} — ${money(s.price)}`;$("serviceSelect").append(opt);
   });
   if(!servicesCache.length)$("services").textContent="Todavía no hay servicios publicados. Volvé a consultar más adelante.";
