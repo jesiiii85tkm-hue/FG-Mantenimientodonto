@@ -105,6 +105,65 @@ $("bookBtn").onclick=async()=>{
 
 $("addService").onclick=async()=>{
   if(!isAdmin)return;
+
+  const name=$("newName").value.trim();
+  const price=Number($("newPrice").value);
+  const imageFile=$("newImage").files[0];
+
+  if(!name||!Number.isFinite(price)||price<0){
+    alert("Ingresá nombre y precio válido.");
+    return;
+  }
+
+  try{
+    let imageUrl="";
+
+    if(imageFile){
+      if(!imageFile.type.startsWith("image/")){
+        alert("Seleccioná un archivo de imagen válido.");
+        return;
+      }
+
+      const formData=new FormData();
+      formData.append("file",imageFile);
+      formData.append("upload_preset","fg-servicios");
+
+      const response=await fetch(
+        "https://api.cloudinary.com/v1_1/kae2grow/image/upload",
+        {method:"POST",body:formData}
+      );
+
+      const result=await response.json();
+
+      if(!response.ok)throw new Error(result.error?.message||"No se pudo subir la imagen.");
+
+      imageUrl=result.secure_url;
+    }
+
+    await addDoc(collection(db,"services"),{
+      name,
+      description:$("newDesc").value.trim(),
+      price,
+      imageUrl,
+      active:true,
+      createdAt:serverTimestamp()
+    });
+
+    $("newName").value="";
+    $("newDesc").value="";
+    $("newPrice").value="";
+    $("newImage").value="";
+
+    await loadServices();
+    await loadAdmin();
+
+    alert("Servicio agregado correctamente.");
+
+  }catch(e){
+    alert("Error al agregar el servicio: "+e.message);
+  }
+};
+  if(!isAdmin)return;
   const name=$("newName").value.trim(),price=Number($("newPrice").value);
   if(!name||!Number.isFinite(price)||price<0){alert("Ingresá nombre y precio válido.");return;}
   await addDoc(collection(db,"services"),{name,description:$("newDesc").value.trim(),price,active:true,createdAt:serverTimestamp()});
