@@ -184,13 +184,6 @@ $("addService").onclick=async()=>{
     alert("Error al agregar el servicio: "+e.message);
   }
 };
-  if(!isAdmin)return;
-  const name=$("newName").value.trim(),price=Number($("newPrice").value);
-  if(!name||!Number.isFinite(price)||price<0){alert("Ingresá nombre y precio válido.");return;}
-  await addDoc(collection(db,"services"),{name,description:$("newDesc").value.trim(),price,active:true,createdAt:serverTimestamp()});
-  $("newName").value=$("newDesc").value=$("newPrice").value="";
-  await loadServices();await loadAdmin();
-};
 async function loadAdmin(){
   if(!isAdmin)return;
   const snap=await getDocs(query(collection(db,"bookings"),orderBy("createdAt","desc")));
