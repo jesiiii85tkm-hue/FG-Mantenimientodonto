@@ -218,7 +218,8 @@ async function loadAdmin(){
   snap.docs.forEach(d=>{
     const b=d.data(), el=document.createElement("div");el.className="booking";
     const title=document.createElement("strong");title.textContent=`${b.serviceName} — ${money(b.price)}`;
-    const info=document.createElement("p");info.textContent=`${b.date} ${b.time} · ${b.technician} · ${b.email} · ${b.phone} · ${b.address}`;
+    const info=document.createElement("p");
+info.textContent=`Cliente: ${b.clientName || "Sin nombre"} · Consultorio: ${b.clinicName || "Sin nombre"} · Teléfono: ${b.phone} · Zona: ${b.province} · Localidad: ${b.location} · Dirección: ${b.address} · Email: ${b.email}`;
     const status=document.createElement("span");status.className="status";status.textContent=`Estado: ${b.status}`;
     el.append(title,info,status);
     if(b.details){const det=document.createElement("p");det.textContent=b.details;el.append(det);}
