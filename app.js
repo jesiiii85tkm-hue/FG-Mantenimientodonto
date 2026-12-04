@@ -108,22 +108,49 @@ async function refreshSlots(){
 }
 $("bookBtn").onclick=async()=>{
   const service=servicesCache.find(s=>s.id===$("serviceSelect").value);
-  const date=$("bookDate").value,time=$("bookTime").value,technician=$("technician").value;
-  if(!service||!date||!time||!$("address").value.trim()||!$("phone").value.trim()){message("bookingMsg","Completá servicio, fecha, horario, dirección y teléfono.");return;}
-  const slotId=[technician,date,time].join("_").replaceAll(" ","-");
-  try{
-    await runTransaction(db,async tx=>{
-      const slotRef=doc(db,"slots",slotId), slot=await tx.get(slotRef);
-      if(slot.exists())throw new Error("Ese horario acaba de ser reservado. Elegí otro.");
-      tx.set(slotRef,{date,time,technician,bookingUser:currentUser.uid,createdAt:serverTimestamp()});
-      const bookingRef=doc(collection(db,"bookings"));
-      tx.set(bookingRef,{userId:currentUser.uid,email:currentUser.email,serviceId:service.id,serviceName:service.name,price:service.price,date,time,technician,address:$("address").value.trim(),phone:$("phone").value.trim(),details:$("details").value.trim(),status:"Pendiente",slotId,createdAt:serverTimestamp()});
-    });
-    message("bookingMsg","¡Solicitud enviada! FG Mantenimientos se comunicará para confirmar.");
-    $("details").value="";await refreshSlots();
-  }catch(e){message("bookingMsg",e.message||"No se pudo reservar. Intentá nuevamente.");}
-};
 
+  const clientName=$("clientName").value.trim();
+  const clinicName=$("clinicName").value.trim();
+  const phone=$("phone").value.trim();
+  const province=$("province").value;
+  const location=$("location").value.trim();
+  const address=$("address").value.trim();
+  const mapsLink=$("mapsLink").value.trim();
+  const details=$("details").value.trim();
+
+  if(!service||!clientName||!clinicName||!phone||!province||!location||!address){
+    message("bookingMsg","Completá todos los datos obligatorios.");
+    return;
+  }
+
+  try{
+    await addDoc(collection(db,"bookings"),{
+      userId:currentUser.uid,
+      email:currentUser.email,
+      clientName,
+      clinicName,
+      phone,
+      province,
+      location,
+      address,
+      mapsLink,
+      serviceId:service.id,
+      serviceName:service.name,
+      price:service.price,
+      details,
+      status:"Pendiente",
+      createdAt:serverTimestamp()
+    });
+
+    message("bookingMsg","¡Solicitud enviada! FG Mantenimientos se comunicará con vos.");
+
+    $("details").value="";
+    $("mapsLink").value="";
+
+  }catch(e){
+    message("bookingMsg","No se pudo enviar la solicitud: "+e.message);
+  }
+};
 $("addService").onclick=async()=>{
   if(!isAdmin)return;
 
