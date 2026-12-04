@@ -222,6 +222,14 @@ async function loadAdmin(){
 info.textContent=`Cliente: ${b.clientName || "Sin nombre"} · Consultorio: ${b.clinicName || "Sin nombre"} · Teléfono: ${b.phone} · Zona: ${b.province} · Localidad: ${b.location} · Dirección: ${b.address} · Email: ${b.email}`;
     const status=document.createElement("span");status.className="status";status.textContent=`Estado: ${b.status}`;
     el.append(title,info,status);
+    if(b.mapsLink){
+  const maps=document.createElement("a");
+  maps.href=b.mapsLink;
+  maps.target="_blank";
+  maps.rel="noopener noreferrer";
+  maps.textContent="Abrir ubicación en Google Maps";
+  el.append(maps);
+}
     if(b.details){const det=document.createElement("p");det.textContent=b.details;el.append(det);}
     if(b.status!=="Cancelada"){
       const cancel=document.createElement("button");cancel.className="secondary";cancel.textContent="Cancelar y liberar horario";
