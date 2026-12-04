@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#142d50">
+  <meta name="theme-color" content="#102b50">
   <meta name="description" content="Servicios y reservas de FG Mantenimientos">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -12,12 +12,25 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><div class="logo">FG</div><div><b>FG MANTENIMIENTOS</b><small>Servicios técnicos odontológicos</small></div></div>
-  <button id="logout" class="secondary hidden">Cerrar sesión</button>
+  <a class="brand" href="#" aria-label="FG Mantenimientos - Inicio">
+    <div class="logo">FG</div>
+    <div><b>FG MANTENIMIENTOS</b><small>Servicios técnicos odontológicos</small></div>
+  </a>
+  <div class="top-actions">
+    <nav class="top-links" aria-label="Navegación principal">
+      <a href="#catalog">Servicios</a>
+      <a href="#booking" id="navBooking">Reservas</a>
+    </nav>
+    <button id="logout" class="secondary hidden">Cerrar sesión</button>
+  </div>
 </header>
+
 <main>
   <section id="auth" class="panel auth">
-    <h1>Bienvenido</h1><p>Ingresá o creá tu cuenta para solicitar un servicio.</p>
+    <div class="auth-mark">FG</div>
+    <span class="eyebrow">SERVICIO TÉCNICO ODONTOLÓGICO</span>
+    <h1>Bienvenido a FG Mantenimientos</h1>
+    <p class="muted">Ingresá o creá tu cuenta para consultar servicios y solicitar un turno.</p>
     <label>Correo electrónico<input id="email" type="email" autocomplete="email" placeholder="tu correo"></label>
     <label>Contraseña<input id="password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></label>
     <div class="actions"><button id="login">Ingresar</button><button id="signup" class="secondary">Crear cuenta</button></div>
@@ -25,23 +38,52 @@
   </section>
 
   <section id="app" class="hidden">
-    <div class="welcome"><div><h1>Hola 👋</h1><p>Elegí un servicio y solicitá tu turno.</p></div><span class="pill">FG</span></div>
-    <nav class="tabs"><button class="tab active" data-tab="catalog">Catálogo</button><button class="tab" data-tab="booking">Reservar</button><button id="adminTab" class="tab hidden" data-tab="admin">Administración</button></nav>
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow">SERVICIO TÉCNICO ESPECIALIZADO</span>
+        <h1>Tu equipo odontológico siempre en las <em>mejores manos</em></h1>
+        <p>Soluciones técnicas confiables para que tu consultorio siga funcionando.</p>
+        <button class="hero-button" type="button" id="heroCatalog">Ver catálogo <span>→</span></button>
+      </div>
+      <div class="hero-photo" role="img" aria-label="Consultorio odontológico moderno">
+        <div class="photo-caption">Cuidamos el funcionamiento de tu consultorio</div>
+      </div>
+    </section>
+
+    <div class="benefits" aria-label="Beneficios">
+      <div class="benefit"><span class="benefit-icon">✓</span><b>Técnicos especializados</b></div>
+      <div class="benefit"><span class="benefit-icon">↯</span><b>Respuesta rápida</b></div>
+      <div class="benefit"><span class="benefit-icon">◇</span><b>Reserva fácil y sin vueltas</b></div>
+      <div class="benefit"><span class="benefit-icon">♡</span><b>Compromiso con tu consultorio</b></div>
+    </div>
+
+    <div class="welcome">
+      <div><span class="eyebrow">BIENVENIDO/A</span><h2>Hola 👋</h2><p class="muted">Elegí un servicio y solicitá tu turno.</p></div>
+      <span class="pill">FG</span>
+    </div>
+
+    <nav class="tabs" aria-label="Secciones de la aplicación">
+      <button class="tab active" data-tab="catalog">Catálogo</button>
+      <button class="tab" data-tab="booking">Reservar</button>
+      <button id="adminTab" class="tab hidden" data-tab="admin">Administración</button>
+    </nav>
 
     <section id="catalog" class="tabpane">
-      <h2>Catálogo de servicios</h2><p class="muted">Seleccioná un trabajo para ver sus detalles y precio.</p>
+      <div class="section-heading"><div><span class="eyebrow">CONOCÉ LO QUE HACEMOS</span><h2>Nuestros servicios</h2></div><p class="muted">Soluciones para el mantenimiento de tu equipamiento.</p></div>
       <div id="services" class="servicegrid"><p>Cargando servicios…</p></div>
     </section>
 
     <section id="booking" class="tabpane hidden">
-      <h2>Solicitar un turno</h2>
-      <div class="panel">
+      <div class="section-heading"><div><span class="eyebrow">RESERVA ONLINE</span><h2>Solicitar un turno</h2></div><p class="muted">Elegí técnico, fecha y horario disponible.</p></div>
+      <div class="panel form-panel">
         <label>Servicio<select id="serviceSelect"><option value="">Elegí un servicio</option></select></label>
         <label>Sede / técnico
           <select id="technician"><option value="Morón">Técnico de Morón</option><option value="Florencio Varela">Técnico de Florencio Varela</option></select>
         </label>
-        <label>Fecha<input id="bookDate" type="date"></label>
-        <label>Horario disponible<select id="bookTime"><option value="">Primero elegí técnico y fecha</option></select></label>
+        <div class="form-grid">
+          <label>Fecha<input id="bookDate" type="date"></label>
+          <label>Horario disponible<select id="bookTime"><option value="">Primero elegí técnico y fecha</option></select></label>
+        </div>
         <label>Dirección del consultorio<input id="address" placeholder="Calle, número, localidad"></label>
         <label>Teléfono de contacto<input id="phone" type="tel" placeholder="Tu teléfono"></label>
         <label>Detalles del pedido<textarea id="details" rows="3" placeholder="Contanos brevemente qué necesitás"></textarea></label>
@@ -52,7 +94,7 @@
     </section>
 
     <section id="admin" class="tabpane hidden">
-      <h2>Administración FG</h2>
+      <div class="section-heading"><div><span class="eyebrow">PANEL PRIVADO</span><h2>Administración FG</h2></div></div>
       <div class="panel">
         <h3>Agregar servicio al catálogo</h3>
         <label>Nombre<input id="newName" placeholder="Ej. Cambio de manguera"></label>
@@ -60,20 +102,25 @@
         <label>Precio (ARS)<input id="newPrice" type="number" min="0" placeholder="180000"></label>
         <button id="addService">Agregar servicio</button>
       </div>
-      <div class="panel">
-        <h3>Solicitudes recibidas</h3>
-        <div id="adminBookings">Cargando…</div>
-      </div>
-      <div class="panel">
-        <h3>Servicios publicados</h3>
-        <div id="adminServices"></div>
-      </div>
+      <div class="panel"><h3>Solicitudes recibidas</h3><div id="adminBookings">Cargando…</div></div>
+      <div class="panel"><h3>Servicios publicados</h3><div id="adminServices"></div></div>
       <p class="muted small">La cuenta administradora se habilita siguiendo las instrucciones del archivo LEEME.</p>
     </section>
   </section>
 </main>
-<footer>© FG Mantenimientos</footer>
+<footer><b>FG MANTENIMIENTOS</b><span>Servicio técnico odontológico</span><small>© FG Mantenimientos</small></footer>
 <div id="toast" role="status"></div>
 <script type="module" src="app.js"></script>
+<script>
+  document.getElementById('heroCatalog')?.addEventListener('click', () => {
+    document.querySelector('[data-tab="catalog"]')?.click();
+    document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
+  });
+  document.getElementById('navBooking')?.addEventListener('click', (e) => {
+    e.preventDefault();
+    document.querySelector('[data-tab="booking"]')?.click();
+    document.getElementById('booking')?.scrollIntoView({behavior:'smooth'});
+  });
+</script>
 </body>
 </html>
