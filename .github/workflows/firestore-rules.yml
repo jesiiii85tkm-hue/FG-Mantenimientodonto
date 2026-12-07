@@ -5,20 +5,20 @@ on:
     branches:
       - fix/formulario-reservas
     paths:
-      - 'firestore.rules.test'
+      - 'firestore.rules'
       - 'firebase.json'
       - 'package.json'
       - 'tests/**'
       - 'functions/**'
       - 'app.js'
-      - 'firestore.rules.proposed'
+      - 'firestore.rules'
       - 'scripts/**'
       - '.github/workflows/firestore-rules.yml'
   pull_request:
     branches:
       - main
     paths:
-      - 'firestore.rules.test'
+      - 'firestore.rules'
       - 'firebase.json'
       - 'package.json'
       - 'tests/**'
