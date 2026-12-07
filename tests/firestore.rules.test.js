@@ -108,7 +108,7 @@ test('cliente puede consultar sus solicitudes sin acceder a las de otros usuario
 
   const db = testEnv.authenticatedContext('cliente-unico').firestore();
   const ownRequests = await assertSucceeds(getDocs(
-    query(collection(db, 'bookings'), where('userId', '==', 'cliente-1'))
+    query(collection(db, 'bookings'), where('userId', '==', 'cliente-unico'))
   ));
   assert.equal(ownRequests.size, 1);
   assert.equal(ownRequests.docs[0].id, 'booking-own');
