@@ -680,12 +680,15 @@ async function loadAdmin() {
   const agendaArea = $("adminAgenda");
   agendaArea.innerHTML = "";
   try {
-    const slotsSnap = await getDocs(collection(db, "slots"));
+    const [slotsSnap, programmedLocksSnap, exceptionsSnap] = await Promise.all([
+      getDocs(collection(db, "slots")),
+      getDocs(collection(db, "programmedLocks")),
+      getDocs(collection(db, "scheduleExceptions"))
+    ]);
     const slotsById = new Map(slotsSnap.docs.map(slotDoc => [slotDoc.id, slotDoc.data()]));
+    const programmedLockIdsSet = new Set(programmedLocksSnap.docs.map(lockDoc => lockDoc.id));
     const bookingsById = new Map(snap.docs.map(bookingDoc => [bookingDoc.id, bookingDoc.data()]));
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const exceptionsSnap = await getDocs(collection(db, "scheduleExceptions"));
+    const today = new Date(todayLocal() + "T12:00:00Z");
     const exceptionsById = new Map(exceptionsSnap.docs.map(x => [x.id, x.data()]));
     const exceptionsArea = $("adminExceptions");
     exceptionsArea.innerHTML = "";
@@ -716,19 +719,47 @@ async function loadAdmin() {
       });
     for (let offset = 0; offset < 7; offset++) {
       const day = new Date(today);
-      day.setDate(today.getDate() + offset);
-      const dateKey = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0")].join("-");
+      day.setUTCDate(today.getUTCDate() + offset);
+      const dateKey = day.toISOString().slice(0, 10);
       const dayBox = document.createElement("div");
       dayBox.className = "agenda-day";
       const heading = document.createElement("strong");
-      heading.textContent = day.toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "2-digit" });
+      heading.textContent = new Intl.DateTimeFormat("es-AR", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        weekday: "long", day: "2-digit", month: "2-digit"
+      }).format(day);
       dayBox.append(heading);
+      const programmedForDay = snap.docs
+        .map(bookingDoc => ({ id: bookingDoc.id, ...bookingDoc.data() }))
+        .filter(booking =>
+          booking.scheduleType === "Programado" &&
+          booking.status !== "Cancelada" &&
+          booking.confirmedDate === dateKey &&
+          booking.confirmedTime
+        )
+        .sort((a, b) => a.confirmedTime.localeCompare(b.confirmedTime));
       [["0800","08:00","11:00"],["1100","11:00","14:00"],["1400","14:00","17:00"]].forEach(([key,start,end]) => {
         const slotId = dateKey + "_" + key;
         const slot = slotsById.get(slotId);
+        const startMinute = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
+        const endMinute = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
+        const lockOccupied = Array.from({ length: (endMinute - startMinute) / 15 }, (_, index) => {
+          const minute = startMinute + index * 15;
+          const hh = String(Math.floor(minute / 60)).padStart(2, "0");
+          const mm = String(minute % 60).padStart(2, "0");
+          return programmedLockIdsSet.has(dateKey + "_" + hh + mm);
+        }).some(Boolean);
+        const legacyProgrammed = programmedForDay.find(booking => {
+          const [hour, minute] = booking.confirmedTime.split(":").map(Number);
+          const bookingStart = hour * 60 + minute;
+          const service = servicesCache.find(item => item.id === booking.serviceId);
+          const duration = Number(booking.durationMinutes) || Number(service?.durationMinutes) || 15;
+          return bookingStart < endMinute && bookingStart + duration > startMinute;
+        });
+        const programmedOccupied = lockOccupied || !!legacyProgrammed;
         const closed = exceptionsById.has(dateKey + "_ALL") || exceptionsById.has(slotId);
         const line = document.createElement("div");
-        line.className = "agenda-slot " + (slot || closed ? "occupied" : "free");
+        line.className = "agenda-slot " + (slot || closed || programmedOccupied ? "occupied" : "free");
         const time = document.createElement("b");
         time.textContent = start + "–" + end;
         const state = document.createElement("span");
@@ -738,22 +769,14 @@ async function loadAdmin() {
           if (booking && booking.assignedTechnicianName) state.textContent += " · " + booking.assignedTechnicianName;
         } else if (closed) {
           state.textContent = "Bloqueado por FG";
+        } else if (programmedOccupied) {
+          state.textContent = "Trabajo programado · " + (legacyProgrammed?.clinicName || legacyProgrammed?.clientName || "Ocupado");
         } else {
           state.textContent = "Disponible";
         }
         line.append(time, state);
         dayBox.append(line);
       });
-      const programmedForDay = snap.docs
-        .map(bookingDoc => ({ id: bookingDoc.id, ...bookingDoc.data() }))
-        .filter(booking =>
-          booking.scheduleType === "Programado" &&
-          booking.status !== "Cancelada" &&
-          booking.requestState === "Confirmada" &&
-          booking.confirmedDate === dateKey &&
-          booking.confirmedTime
-        )
-        .sort((a, b) => a.confirmedTime.localeCompare(b.confirmedTime));
 
       if (programmedForDay.length) {
         const programmedHeading = document.createElement("strong");
