@@ -39,15 +39,17 @@ La función callable `confirmProgrammedBooking`:
 
 La interfaz administrativa utiliza transacciones para verificar la reserva original, comprobar disponibilidad y excepciones del destino, consultar todos los `programmedLocks` de 15 minutos que intersectan el bloque puntual completo de tres horas, crear el nuevo bloqueo y liberar el anterior. Rechaza el destino si se superpone con un trabajo programado. La cancelación actualiza la reserva y elimina únicamente los bloqueos cuya relación con esa reserva se verifica.
 
+La validación también comprueba que un trabajo pueda finalizar exactamente a las 18:00, sin superar ese límite. La administración permite actualizar el precio de cada servicio sin recrearlo.
+
 Estas operaciones administrativas deben volver a comprobarse en una prueba visual de punta a punta antes de publicar.
 
 ## Pruebas automatizadas
 
 La última ejecución completa aprobó:
-- 15 pruebas de contrato de interfaz.
+- 16 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
-- 36 pruebas de integración de Cloud Functions.
-- 62 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47889094258).
+- 37 pruebas de integración de Cloud Functions.
+- 64 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47889946358).
 
 ## Despliegue
 
