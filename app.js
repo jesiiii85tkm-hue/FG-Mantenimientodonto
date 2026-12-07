@@ -20,6 +20,7 @@ const functions = getFunctions(app);
 const reservePunctualSlot = httpsCallable(functions, "reservePunctualSlot");
 const createBookingRequest = httpsCallable(functions, "createBookingRequest");
 const confirmProgrammedBooking = httpsCallable(functions, "confirmProgrammedBooking");
+const getMyBookings = httpsCallable(functions, "getMyBookings");
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
@@ -127,17 +128,8 @@ async function loadMyRequests() {
   }
   area.textContent = "Cargando tus solicitudes…";
   try {
-    const snap = await getDocs(query(
-      collection(db, "bookings"),
-      where("userId", "==", currentUser.uid)
-    ));
-    const bookings = snap.docs
-      .map(item => ({ id: item.id, ...item.data() }))
-      .sort((a, b) => {
-        const dateA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
-        const dateB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
-        return dateB - dateA;
-      });
+    const response = await getMyBookings();
+    const bookings = response.data?.bookings || [];
 
     area.innerHTML = "";
     if (!bookings.length) {
