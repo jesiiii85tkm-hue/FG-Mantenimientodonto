@@ -10,72 +10,6 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    function bookingPath(bookingId) {
-      return /databases/$(database)/documents/bookings/$(bookingId);
-    }
-
-    function slotPath(slotId) {
-      return /databases/$(database)/documents/slots/$(slotId);
-    }
-
-    function availabilityPath(slotId) {
-      return /databases/$(database)/documents/availability/$(slotId);
-    }
-
-    function validPunctualBooking(bookingId, bookingData, slotId) {
-      let slot = getAfter(slotPath(slotId)).data;
-      let availability = getAfter(availabilityPath(slotId)).data;
-      return bookingData.userId == request.auth.uid
-        && bookingData.status == 'Pendiente'
-        && bookingData.scheduleType == 'Puntual'
-        && bookingData.requestState == 'Confirmada'
-        && bookingData.slotId == slotId
-        && slot.bookingUser == request.auth.uid
-        && slot.bookingId == bookingId
-        && slot.date == bookingData.date
-        && slot.start == bookingData.startTime
-        && slot.end == bookingData.endTime
-        && availability.date == bookingData.date
-        && availability.start == bookingData.startTime
-        && availability.end == bookingData.endTime
-        && availability.occupied == true;
-    }
-
-    function validSlotForBooking(slotId, slotData) {
-      let booking = getAfter(bookingPath(slotData.bookingId)).data;
-      let availability = getAfter(availabilityPath(slotId)).data;
-      return slotData.bookingUser == request.auth.uid
-        && booking.userId == request.auth.uid
-        && booking.slotId == slotId
-        && booking.scheduleType == 'Puntual'
-        && booking.requestState == 'Confirmada'
-        && booking.date == slotData.date
-        && booking.startTime == slotData.start
-        && booking.endTime == slotData.end
-        && availability.date == slotData.date
-        && availability.start == slotData.start
-        && availability.end == slotData.end
-        && availability.occupied == true;
-    }
-
-    function validAvailabilityForBooking(slotId, availabilityData) {
-      let slot = getAfter(slotPath(slotId)).data;
-      let booking = getAfter(bookingPath(slot.bookingId)).data;
-      return availabilityData.keys().hasOnly(['date', 'start', 'end', 'occupied'])
-        && availabilityData.occupied == true
-        && availabilityData.date == slot.date
-        && availabilityData.start == slot.start
-        && availabilityData.end == slot.end
-        && slot.bookingUser == request.auth.uid
-        && booking.userId == request.auth.uid
-        && booking.slotId == slotId
-        && booking.date == slot.date
-        && booking.startTime == slot.start
-        && booking.endTime == slot.end
-        && booking.scheduleType == 'Puntual'
-        && booking.requestState == 'Confirmada';
-    }
-
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow write: if false;
@@ -94,43 +28,28 @@ service cloud.firestore {
       allow read, create, update, delete: if admin();
     }
 
-    // Solo administración puede ver los vínculos internos de una reserva.
+    // Los slots contienen vínculos internos y solo los administra el servidor o un admin.
     match /slots/{slotId} {
       allow read: if admin();
-      allow create: if signedIn()
-        && validSlotForBooking(slotId, request.resource.data);
-      allow update: if false;
-      allow delete: if admin();
+      allow create, update, delete: if admin();
     }
 
-    // Los clientes solo consultan estos campos mínimos de disponibilidad.
+    // Los clientes solo consultan disponibilidad mínima. La función confiable escribe.
     match /availability/{slotId} {
       allow read: if signedIn();
-      allow create: if signedIn()
-        && validAvailabilityForBooking(slotId, request.resource.data);
-      allow update: if false;
-      allow delete: if admin();
+      allow create, update, delete: if admin();
     }
 
     match /bookings/{bookingId} {
       allow read: if admin()
         || (signedIn() && resource.data.userId == request.auth.uid);
 
+      // El cliente solo puede enviar solicitudes que aún no ocupan un horario.
+      // Las reservas puntuales confirmadas se crean exclusivamente desde el servidor.
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'Pendiente'
         && (
-          (
-            request.resource.data.scheduleType == 'Puntual'
-            && request.resource.data.requestState == 'Confirmada'
-            && 'slotId' in request.resource.data
-            && validPunctualBooking(
-              bookingId,
-              request.resource.data,
-              request.resource.data.slotId
-            )
-          )
-          ||
           (
             request.resource.data.scheduleType == 'Programado'
             && request.resource.data.requestState == 'Pendiente de confirmación'
