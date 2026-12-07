@@ -51,11 +51,10 @@ La última ejecución completa de reservas y seguridad aprobó:
 - 25 pruebas de integración de funciones.
 - 36 pruebas en total, sin fallos.
 
-Se añadieron además pruebas de contrato de interfaz para comprobar IDs HTML, pestañas, funciones callable y uso de endpoints filtrados. Esas nuevas pruebas deben completar su primera ejecución de CI antes de considerarlas aprobadas.
+Se añadieron cinco pruebas de contrato de interfaz para comprobar IDs HTML, pestañas, funciones callable y uso de endpoints filtrados. Las cinco aprobaron en CI.
 
 ## Pendientes antes de publicar
 
-1. Completar CI con las pruebas de contrato de interfaz.
 2. Hacer una prueba visual de punta a punta con cuentas de cliente y administración separadas en un entorno de prueba.
 3. Verificar registro, inicio de sesión, catálogo, disponibilidad, reserva puntual, coordinación, confirmación programada, asignación, reprogramación, cancelación y seguimiento.
 4. Auditar los datos existentes de `bookings`, `slots` y `availability` antes de operar con reservas reales.
