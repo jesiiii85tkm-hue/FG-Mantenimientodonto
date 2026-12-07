@@ -1,0 +1,123 @@
+import { before, after, beforeEach, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { initializeApp, deleteApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+
+// Firebase Emulator Suite supplies FIRESTORE_EMULATOR_HOST in CI.
+process.env.GCLOUD_PROJECT = 'demo-fg-mantenimiento';
+process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'demo-fg-mantenimiento' });
+const app = initializeApp({ projectId: 'demo-fg-mantenimiento' }, 'functions-integration-tests');
+const db = getFirestore(app);
+const { reservePunctualSlot, createBookingRequest } = await import('../functions/index.js');
+
+const futureDate = '2099-06-15';
+const baseInput = {
+  date: futureDate, start: '08:00', end: '11:00',
+  serviceId: 'puntual', clientName: 'Cliente Test',
+  clinicName: 'Consultorio Test', phone: '1111111111',
+  province: 'CABA', location: 'Centro', address: 'Calle 123',
+  mapsLink: '', details: ''
+};
+const auth = { uid: 'user-1', token: { email: 'user@example.test' } };
+
+before(async () => {
+  assert.ok(process.env.FIRESTORE_EMULATOR_HOST, 'Las pruebas requieren el emulador de Firestore');
+});
+
+after(async () => {
+  await deleteApp(app);
+});
+
+beforeEach(async () => {
+  const collections = ['services', 'bookings', 'slots', 'availability'];
+  for (const name of collections) {
+    const snap = await db.collection(name).get();
+    const batch = db.batch();
+    snap.docs.forEach(d => batch.delete(d.ref));
+    if (!snap.empty) await batch.commit();
+  }
+  await db.collection('services').doc('puntual').set({
+    name: 'Cambio de manguera', price: 180000, scheduleType: 'Puntual', active: true
+  });
+  await db.collection('services').doc('programado').set({
+    name: 'Instalación', price: 250000, scheduleType: 'Programado', active: true
+  });
+});
+
+function call(fn, data, userAuth = auth) {
+  return fn.run({ data, auth: userAuth, app: { appId: 'test-app' } });
+}
+
+test('reserva puntual crea booking, slot y availability con precio del servidor', async () => {
+  const result = await call(reservePunctualSlot, baseInput);
+  assert.equal(result.requestState, 'Confirmada');
+  const booking = (await db.collection('bookings').doc(result.bookingId).get()).data();
+  assert.equal(booking.price, 180000);
+  assert.equal(booking.userId, auth.uid);
+  assert.equal(booking.slotId, result.slotId);
+  assert.equal((await db.collection('slots').doc(result.slotId).get()).exists, true);
+  assert.equal((await db.collection('availability').doc(result.slotId).get()).data().occupied, true);
+});
+
+test('dos clientes concurrentes no pueden ocupar el mismo bloque', async () => {
+  const secondAuth = { uid: 'user-2', token: { email: 'second@example.test' } };
+  const outcomes = await Promise.allSettled([
+    call(reservePunctualSlot, baseInput, auth),
+    call(reservePunctualSlot, baseInput, secondAuth)
+  ]);
+  assert.equal(outcomes.filter(x => x.status === 'fulfilled').length, 1);
+  assert.equal(outcomes.filter(x => x.status === 'rejected').length, 1);
+  assert.equal((await db.collection('bookings').get()).size, 1);
+  assert.equal((await db.collection('slots').get()).size, 1);
+  assert.equal((await db.collection('availability').get()).size, 1);
+});
+
+test('reserva rechaza bloque horario no permitido', async () => {
+  await assert.rejects(
+    call(reservePunctualSlot, { ...baseInput, start: '17:00', end: '18:00' }),
+    /bloque horario no es válido/
+  );
+});
+
+test('reserva rechaza usuario no autenticado', async () => {
+  await assert.rejects(call(reservePunctualSlot, baseInput, null), /Iniciá sesión/);
+});
+
+test('reserva no acepta servicio programado como turno puntual', async () => {
+  await assert.rejects(
+    call(reservePunctualSlot, { ...baseInput, serviceId: 'programado' }),
+    /requiere coordinación/
+  );
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
+test('solicitud programada queda pendiente y no ocupa un horario', async () => {
+  const result = await call(createBookingRequest, {
+    ...baseInput,
+    serviceId: 'programado',
+    requestedDate: futureDate,
+    requestedTime: '10:30'
+  });
+  assert.equal(result.requestState, 'Pendiente de confirmación');
+  const booking = (await db.collection('bookings').doc(result.bookingId).get()).data();
+  assert.equal(booking.price, 250000);
+  assert.equal(booking.scheduleType, 'Programado');
+  assert.equal(booking.slotId, undefined);
+  assert.equal((await db.collection('slots').get()).size, 0);
+  assert.equal((await db.collection('availability').get()).size, 0);
+});
+
+test('solicitud de coordinación no ocupa un horario', async () => {
+  const result = await call(createBookingRequest, { ...baseInput, serviceId: 'puntual' });
+  assert.equal(result.requestState, 'Pendiente de coordinación');
+  assert.equal((await db.collection('bookings').get()).size, 1);
+  assert.equal((await db.collection('slots').get()).size, 0);
+  assert.equal((await db.collection('availability').get()).size, 0);
+});
+
+test('solicitud programada rechaza fecha y hora inválidas', async () => {
+  await assert.rejects(call(createBookingRequest, {
+    ...baseInput, serviceId: 'programado', requestedDate: 'ayer', requestedTime: '19:00'
+  }));
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
