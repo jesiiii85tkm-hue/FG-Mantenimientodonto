@@ -12,7 +12,7 @@ const projectId = 'demo-fg-mantenimiento';
 let testEnv;
 
 before(async () => {
-  const rules = await readFile(new URL('../firestore.rules.proposed', import.meta.url), 'utf8');
+  const rules = await readFile(new URL('../firestore.rules', import.meta.url), 'utf8');
   testEnv = await initializeTestEnvironment({
     projectId,
     firestore: { rules }
