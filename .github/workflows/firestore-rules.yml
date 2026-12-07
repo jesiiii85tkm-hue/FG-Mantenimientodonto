@@ -1,0 +1,49 @@
+name: Validar reglas de Firestore
+
+on:
+  push:
+    branches:
+      - fix/formulario-reservas
+    paths:
+      - 'firestore.rules.test'
+      - 'firebase.json'
+      - 'package.json'
+      - 'tests/**'
+      - '.github/workflows/firestore-rules.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'firestore.rules.test'
+      - 'firebase.json'
+      - 'package.json'
+      - 'tests/**'
+      - '.github/workflows/firestore-rules.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java para el emulador
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Ejecutar pruebas de reglas
+        run: npm run test:rules
