@@ -90,12 +90,15 @@ test("la disponibilidad pública devuelve solo fecha, bloque y estado", () => {
 });
 
 
-test("la administración permite configurar duración para cada servicio programado", () => {
+test("la administración permite actualizar precios y configurar duración para cada servicio programado", () => {
   assert.match(html, /id="programDurationField"/);
   assert.match(html, /id="newDuration"[^>]*step="15"/);
   assert.match(app, /durationMinutes/);
   assert.match(app, /Guardar duración/);
   assert.match(app, /programmedLockIds/);
+  assert.match(app, /priceInput\.type = "number"/);
+  assert.match(app, /Number\.isInteger\(price\)/);
+  assert.match(app, /updateDoc\(doc\(db, "services", d\.id\), \{ price \}\)/);
 });
 
 test("la agenda impide crear bloqueos de FG sobre trabajos programados", () => {
