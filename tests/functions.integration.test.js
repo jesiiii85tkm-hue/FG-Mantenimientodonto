@@ -495,3 +495,17 @@ test('una reserva puntual y una programada concurrentes no pueden cruzarse', asy
   assert.equal(outcomes.filter(item => item.status === 'fulfilled').length, 1);
   assert.equal(outcomes.filter(item => item.status === 'rejected').length, 1);
 });
+
+
+test('la disponibilidad pública marca ocupado el bloque que cruza un trabajo programado', async () => {
+  await db.collection('programmedLocks').doc(futureDate + '_0815').set({
+    bookingId: 'private-programmed-booking',
+    date: futureDate,
+    time: '08:15',
+    durationMinutes: 90
+  });
+  const result = await call(getPunctualAvailability, { date: futureDate });
+  assert.equal(result.blocks[0].status, 'occupied');
+  assert.deepEqual(Object.keys(result.blocks[0]).sort(), ['end', 'start', 'status']);
+  assert.equal(JSON.stringify(result).includes('private-programmed-booking'), false);
+});
