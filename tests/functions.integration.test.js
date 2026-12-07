@@ -8,7 +8,7 @@ process.env.GCLOUD_PROJECT = 'demo-fg-mantenimiento';
 process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'demo-fg-mantenimiento' });
 const app = initializeApp({ projectId: 'demo-fg-mantenimiento' }, 'functions-integration-tests');
 const db = getFirestore(app);
-const { reservePunctualSlot, createBookingRequest } = await import('../functions/index.js');
+const { reservePunctualSlot, createBookingRequest, getPunctualAvailability } = await import('../functions/index.js');
 
 const futureDate = '2099-06-15';
 const baseInput = {
@@ -183,4 +183,29 @@ test('reserva puntual rechaza un día completo cerrado', async () => {
   });
   await assert.rejects(call(reservePunctualSlot, baseInput), /horario está bloqueado/);
   assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
+test('consulta pública devuelve solo estado de bloques, sin motivos ni datos de reservas', async () => {
+  const date = futureDate;
+  await db.collection('scheduleExceptions').doc(date + '_1100').set({
+    date, block: '1100', reason: 'Motivo interno confidencial', active: true
+  });
+  await db.collection('slots').doc(date + '_1400').set({
+    bookingUser: 'otro-cliente', bookingId: 'booking-privado',
+    date, start: '14:00', end: '17:00'
+  });
+
+  const result = await call(getPunctualAvailability, { date });
+  assert.deepEqual(result.blocks, [
+    { start: '08:00', end: '11:00', status: 'available' },
+    { start: '11:00', end: '14:00', status: 'closed' },
+    { start: '14:00', end: '17:00', status: 'occupied' }
+  ]);
+  assert.deepEqual(Object.keys(result.blocks[1]).sort(), ['end', 'start', 'status']);
+  assert.equal(JSON.stringify(result).includes('Motivo interno confidencial'), false);
+  assert.equal(JSON.stringify(result).includes('otro-cliente'), false);
+});
+
+test('consulta pública de disponibilidad requiere autenticación', async () => {
+  await assert.rejects(call(getPunctualAvailability, { date: futureDate }, null), /Iniciá sesión/);
 });
