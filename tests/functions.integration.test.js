@@ -317,7 +317,7 @@ test('dos trabajos programados no pueden confirmar el mismo horario', async () =
     bookingId: 'scheduled-new',
     confirmedDate: futureDate,
     confirmedTime: '10:30'
-  }, adminAuth), /horario ya está reservado/);
+  }, adminAuth), /intervalo se superpone/);
   assert.equal((await db.collection('programmedLocks').get()).size, 1);
 });
 
