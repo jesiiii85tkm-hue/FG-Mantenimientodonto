@@ -656,6 +656,9 @@ async function loadAdmin() {
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
+            } else if (!slotSnap?.exists() && availabilitySnap?.exists()) {
+              // Limpia un registro de disponibilidad huérfano si ya no existe el slot.
+              transaction.delete(availabilityRef);
             }
           });
         } else {
@@ -953,6 +956,9 @@ async function loadAdmin() {
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
+            } else if (!slotSnap?.exists() && availabilitySnap?.exists()) {
+              // Limpia un registro de disponibilidad huérfano si ya no existe el slot.
+              transaction.delete(availabilityRef);
             }
           });
           message("technicianMsg", "Solicitud cancelada y bloque liberado si tenía reserva.");
