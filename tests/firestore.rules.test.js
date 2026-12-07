@@ -113,3 +113,19 @@ test('administrador puede leer slots internos y administrar técnicos', async ()
     name: 'Técnico de prueba', active: true
   }));
 });
+
+test('solo administración puede crear o quitar excepciones de agenda', async () => {
+  const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
+  const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+  const exception = {
+    date: '2030-01-12',
+    block: '0800',
+    start: '08:00',
+    end: '11:00',
+    reason: 'Mantenimiento interno',
+    active: true,
+    createdBy: 'admin-1'
+  };
+  await assertFails(setDoc(doc(clientDb, 'scheduleExceptions', '2030-01-12_0800'), exception));
+  await assertSucceeds(setDoc(doc(adminDb, 'scheduleExceptions', '2030-01-12_0800'), exception));
+});
