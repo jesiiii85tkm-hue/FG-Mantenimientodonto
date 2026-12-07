@@ -857,13 +857,16 @@ async function loadAdmin() {
             if (latest.status === "Cancelada" || latest.scheduleType !== "Programado") {
               throw new Error("La solicitud ya no se puede coordinar.");
             }
-            const sameTimeQuery = query(
+            const sameDateQuery = query(
               collection(db, "bookings"),
-              where("confirmedDate", "==", confirmedDate),
-              where("confirmedTime", "==", confirmedTime)
+              where("confirmedDate", "==", confirmedDate)
             );
-            const sameTimeSnap = await transaction.get(sameTimeQuery);
-            const conflict = sameTimeSnap.docs.find(item => item.id !== d.id && item.data().status !== "Cancelada");
+            const sameDateSnap = await transaction.get(sameDateQuery);
+            const conflict = sameDateSnap.docs.find(item =>
+              item.id !== d.id &&
+              item.data().status !== "Cancelada" &&
+              item.data().confirmedTime === confirmedTime
+            );
             if (conflict) {
               throw new Error("Ya existe otro trabajo programado confirmado para esa fecha y hora. Elegí otro horario.");
             }
