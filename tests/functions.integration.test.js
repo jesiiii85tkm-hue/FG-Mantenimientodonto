@@ -255,7 +255,7 @@ test('solo administración puede confirmar una solicitud programada', async () =
   await db.collection('admins').doc(adminAuth.uid).set({ active: true });
   await db.collection('bookings').doc('scheduled-1').set({
     userId: 'client-1',
-    scheduleType: 'Programado',
+    scheduleType: 'Programado', serviceId: 'programado',
     status: 'Pendiente',
     requestState: 'Pendiente de confirmación',
     operationalStatus: 'Pendiente'
@@ -309,7 +309,7 @@ test('dos trabajos programados no pueden confirmar el mismo horario', async () =
     bookingId: 'scheduled-existing', date: futureDate, time: '10:30'
   });
   await db.collection('bookings').doc('scheduled-new').set({
-    userId: 'client-2', scheduleType: 'Programado', status: 'Pendiente',
+    userId: 'client-2', scheduleType: 'Programado', serviceId: 'programado', status: 'Pendiente',
     requestState: 'Pendiente de confirmación'
   });
 
@@ -327,7 +327,7 @@ test('reprogramar mueve el bloqueo y libera el horario anterior', async () => {
   const oldDate = '2099-06-16';
   await db.collection('admins').doc(adminAuth.uid).set({ active: true });
   await db.collection('bookings').doc('scheduled-move').set({
-    userId: 'client-1', scheduleType: 'Programado', status: 'Pendiente',
+    userId: 'client-1', scheduleType: 'Programado', serviceId: 'programado', status: 'Pendiente',
     confirmedDate: oldDate, confirmedTime: '11:00',
     requestState: 'Confirmada', operationalStatus: 'Confirmado'
   });
