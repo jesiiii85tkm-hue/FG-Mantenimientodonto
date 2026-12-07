@@ -51,6 +51,9 @@ exports.reservePunctualSlot = onCall(async request => {
   const location = requiredText(input.location, "localidad", 120);
   const address = requiredText(input.address, "dirección", 200);
   const mapsLink = typeof input.mapsLink === "string" ? input.mapsLink.trim().slice(0, 500) : "";
+  if (mapsLink && !/^https?:\\/\\//i.test(mapsLink)) {
+    throw new HttpsError("invalid-argument", "El enlace de ubicación no es válido.");
+  }
   const details = typeof input.details === "string" ? input.details.trim().slice(0, 2000) : "";
   const serviceId = requiredText(input.serviceId, "servicio", 128);
 
