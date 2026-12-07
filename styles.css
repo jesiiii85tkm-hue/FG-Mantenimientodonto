@@ -122,3 +122,11 @@ footer span{color:#718198}
   margin-bottom: 12px;
   display: block;
 }
+
+
+/* Agenda global de reservas */
+.slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
+.slot-button{background:#eaf6fc;color:#123e70;border:1px solid #c8e6f5;padding:14px 10px}
+.slot-button:hover,.slot-button.selected{background:#102b50;color:#fff}
+.slot-button.unavailable{background:#f1f3f6;color:#8995a3;border-color:#e0e5eb;cursor:not-allowed;box-shadow:none;transform:none}
+@media(max-width:420px){.slot-grid{grid-template-columns:1fr}}
