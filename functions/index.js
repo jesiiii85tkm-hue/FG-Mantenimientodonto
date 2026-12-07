@@ -273,3 +273,89 @@ exports.getPunctualAvailability = onCall(async request => {
     })
   };
 });
+
+
+// La confirmación de trabajos programados se realiza en servidor para que
+// ninguna versión antigua del navegador pueda omitir el bloqueo horario.
+exports.confirmProgrammedBooking = onCall(async request => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Iniciá sesión para coordinar trabajos.");
+  }
+  const adminSnap = await db.collection("admins").doc(request.auth.uid).get();
+  if (!adminSnap.exists) {
+    throw new HttpsError("permission-denied", "Solo administración puede confirmar trabajos.");
+  }
+
+  const bookingId = requiredText(request.data?.bookingId, "solicitud", 128);
+  const confirmedDate = requiredText(request.data?.confirmedDate, "fecha acordada", 10);
+  const confirmedTime = requiredText(request.data?.confirmedTime, "hora acordada", 5);
+  if (!validDate(confirmedDate) || confirmedDate < todayInBuenosAires()) {
+    throw new HttpsError("invalid-argument", "La fecha acordada debe ser válida y no puede estar en el pasado.");
+  }
+  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(confirmedTime)
+    || confirmedTime < "08:00" || confirmedTime > "18:00") {
+    throw new HttpsError("invalid-argument", "La hora acordada debe estar entre las 08:00 y las 18:00.");
+  }
+  if (confirmedDate === todayInBuenosAires()) {
+    const now = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "America/Argentina/Buenos_Aires",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    }).format(new Date());
+    if (confirmedTime <= now) {
+      throw new HttpsError("invalid-argument", "Elegí una hora posterior a la actual de Buenos Aires.");
+    }
+  }
+
+  const bookingRef = db.collection("bookings").doc(bookingId);
+  const lockId = confirmedDate + "_" + confirmedTime.replace(":", "");
+  const newLockRef = db.collection("programmedLocks").doc(lockId);
+  await db.runTransaction(async transaction => {
+    const bookingSnap = await transaction.get(bookingRef);
+    if (!bookingSnap.exists) throw new HttpsError("not-found", "La solicitud ya no existe.");
+    const booking = bookingSnap.data();
+    if (booking.status === "Cancelada" || booking.scheduleType !== "Programado") {
+      throw new HttpsError("failed-precondition", "La solicitud ya no se puede coordinar.");
+    }
+
+    const oldLockId = booking.confirmedDate && booking.confirmedTime
+      ? booking.confirmedDate + "_" + booking.confirmedTime.replace(":", "")
+      : "";
+    const oldLockRef = oldLockId && oldLockId !== lockId
+      ? db.collection("programmedLocks").doc(oldLockId)
+      : null;
+    const [newLockSnap, oldLockSnap] = await Promise.all([
+      transaction.get(newLockRef),
+      oldLockRef ? transaction.get(oldLockRef) : Promise.resolve(null)
+    ]);
+    if (newLockSnap.exists && newLockSnap.data().bookingId !== bookingId) {
+      throw new HttpsError("already-exists", "Ese horario ya está reservado por otro trabajo.");
+    }
+
+    const legacyQuery = db.collection("bookings")
+      .where("scheduleType", "==", "Programado")
+      .where("confirmedDate", "==", confirmedDate)
+      .where("confirmedTime", "==", confirmedTime);
+    const legacySnap = await transaction.get(legacyQuery);
+    if (legacySnap.docs.some(item => item.id !== bookingId && item.data().status !== "Cancelada")) {
+      throw new HttpsError("already-exists", "Ya existe otro trabajo programado confirmado para esa fecha y hora.");
+    }
+
+    transaction.set(newLockRef, {
+      bookingId,
+      date: confirmedDate,
+      time: confirmedTime,
+      updatedAt: FieldValue.serverTimestamp()
+    });
+    if (oldLockSnap?.exists && oldLockSnap.data().bookingId === bookingId) {
+      transaction.delete(oldLockRef);
+    }
+    transaction.update(bookingRef, {
+      confirmedDate,
+      confirmedTime,
+      requestState: "Confirmada",
+      operationalStatus: booking.operationalStatus || "Confirmado",
+      coordinatedAt: FieldValue.serverTimestamp()
+    });
+  });
+  return { bookingId, confirmedDate, confirmedTime, requestState: "Confirmada" };
+});
