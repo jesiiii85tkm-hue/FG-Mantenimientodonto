@@ -994,6 +994,13 @@ async function loadAdmin() {
             let slotSnap = null;
             let availabilityRef = null;
             let availabilitySnap = null;
+            let programmedLockRef = null;
+            let programmedLockSnap = null;
+            if (latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime) {
+              const lockId = latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "");
+              programmedLockRef = doc(db, "programmedLocks", lockId);
+              programmedLockSnap = await transaction.get(programmedLockRef);
+            }
             if (latest.slotId) {
               slotRef = doc(db, "slots", latest.slotId);
               availabilityRef = doc(db, "availability", latest.slotId);
@@ -1005,6 +1012,9 @@ async function loadAdmin() {
               operationalStatus: "Cancelado",
               requestState: "Cancelada"
             });
+            if (programmedLockSnap?.exists() && programmedLockSnap.data().bookingId === d.id) {
+              transaction.delete(programmedLockRef);
+            }
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
