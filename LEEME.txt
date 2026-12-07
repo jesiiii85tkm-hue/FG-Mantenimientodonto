@@ -12,7 +12,7 @@ ESTADO ACTUAL
 - Los clientes solicitan servicios y consultan sus solicitudes; no pagan por adelantado ni eligen técnicos.
 - FG administra la agenda, asigna técnicos internamente y confirma los trabajos programados.
 - Las reservas puntuales y los trabajos programados se validan para impedir superposiciones.
-- La última ejecución de CI aprobó 62 pruebas automatizadas: 13 de interfaz, 11 de reglas de Firestore y 36 de Cloud Functions.
+- La última ejecución de CI aprobó 62 pruebas automatizadas: 15 de interfaz, 11 de reglas de Firestore y 36 de Cloud Functions.
 
 IMPORTANTE — NO PUBLICAR NI DESPLEGAR
 -------------------------------------
