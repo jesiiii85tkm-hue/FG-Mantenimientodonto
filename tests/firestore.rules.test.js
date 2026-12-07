@@ -150,3 +150,16 @@ test('cliente no puede leer técnicos ni excepciones internas de agenda', async 
   await assertSucceeds(getDoc(doc(adminDb, 'technicians', 'tech-private')));
   await assertSucceeds(getDoc(doc(adminDb, 'scheduleExceptions', '2030-01-12_0800')));
 });
+
+test('solo administración puede leer y administrar locks de trabajos programados', async () => {
+  const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
+  const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+  await assertFails(getDoc(doc(clientDb, 'programmedLocks', '2030-01-12_1030')));
+  await assertFails(setDoc(doc(clientDb, 'programmedLocks', '2030-01-12_1030'), {
+    bookingId: 'forged-booking', date: '2030-01-12', time: '10:30'
+  }));
+  await assertSucceeds(setDoc(doc(adminDb, 'programmedLocks', '2030-01-12_1030'), {
+    bookingId: 'booking-1', date: '2030-01-12', time: '10:30'
+  }));
+  await assertSucceeds(getDoc(doc(adminDb, 'programmedLocks', '2030-01-12_1030')));
+});
