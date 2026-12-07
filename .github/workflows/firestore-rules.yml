@@ -26,6 +26,10 @@ on:
       - '.github/workflows/firestore-rules.yml'
   workflow_dispatch:
 
+concurrency:
+  group: firestore-rules-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
