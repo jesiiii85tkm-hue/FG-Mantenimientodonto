@@ -1,98 +1,55 @@
-# Plan de migración de disponibilidad — FG Mantenimientos
+# Disponibilidad y datos de agenda — FG Mantenimientos
 
-**Estado: planificación únicamente. No modifica Firebase, no publica la aplicación y no cambia reglas activas.**
+**Estado: protección de lectura implementada en la rama de desarrollo. No se consultó, migró ni modificó la base Firebase real.**
 
-## Objetivo
+## Arquitectura actual
 
-Separar la disponibilidad que consulta un cliente de los datos internos que relacionan un bloqueo con una reserva y con el UID de su titular.
+- `bookings/{bookingId}`: reserva y datos de la solicitud. Lectura directa solo para administración.
+- `slots/{slotId}`: vínculo interno entre bloque y reserva. Acceso directo solo para administración.
+- `availability/{slotId}`: registro auxiliar de ocupación. Acceso directo solo para administración.
+- `programmedLocks/{lockId}`: bloqueo determinista de fecha/hora de un trabajo programado. Lectura administrativa; creación y actualización mediante Cloud Functions.
+- `scheduleExceptions/{exceptionId}`: cierres administrativos por día o bloque.
 
-- `slots/{slotId}`: vínculo interno entre el bloque y la reserva. Debe quedar protegido para administración y operaciones validadas.
-- `availability/{slotId}`: representación mínima para consultar si un bloque está ocupado. No debe contener UID, ID de reserva, nombre, teléfono, dirección, email ni técnico.
+El cliente no lee directamente ninguna de estas colecciones. Consulta disponibilidad mediante `getPunctualAvailability`, que devuelve únicamente fecha, inicio, fin y estado de cada bloque. La función comprueba tanto `slots` como `availability`, además de las excepciones, por lo que los bloqueos existentes que estén solo en `slots` siguen considerándose ocupados.
 
-## Riesgo que evita este plan
+El cliente consulta sus propias solicitudes mediante `getMyBookings`, que filtra por el UID autenticado y devuelve una lista explícita de campos permitidos. No entrega nombre ni ID del técnico, email ni teléfono.
 
-No se debe cambiar el formulario para que lea solamente `availability` hasta haber copiado y verificado los bloqueos ya existentes. Si se cambia antes, los bloqueos históricos que solo estén en `slots` podrían aparecer como libres y permitir una doble reserva.
+## ¿Hace falta migrar los slots para proteger la lectura?
 
-## Secuencia obligatoria
+No para el nuevo flujo de consulta: la lectura se trasladó a una función de servidor que revisa las colecciones internas y devuelve estados mínimos. No es necesario exponer `availability` al cliente ni copiar los datos para habilitar esa protección.
 
-### 1. Preparación y respaldo
+Sí sigue siendo recomendable auditar la consistencia entre `bookings`, `slots` y `availability` antes de publicar, para detectar:
+- slots sin reserva asociada;
+- reservas con `slotId` sin slot;
+- diferencias entre `slots` y `availability`;
+- documentos auxiliares huérfanos o inconsistentes.
 
-1. Mantener intacta la aplicación publicada y las reglas activas.
-2. Antes de migrar, obtener un respaldo/exportación de las colecciones `bookings` y `slots`.
-3. Contar los documentos de ambas colecciones.
-4. Revisar cada documento de `slots`: que tenga fecha, inicio, fin, bookingId y bookingUser; comprobar que la reserva referenciada exista y que su slotId coincida.
-5. Identificar bloqueos huérfanos, reservas con slotId sin bloqueo y duplicados. No corregir ni borrar automáticamente; registrar cada caso para revisión administrativa.
+## Auditoría disponible
 
-### 2. Preparar la colección mínima
+El repositorio incluye `scripts/audit-availability.js`, que compara las colecciones en un entorno Firebase Emulator. Se ejecuta con:
 
-Para cada bloqueo válido de `slots`, preparar un documento con el mismo ID determinístico en `availability`.
+```bash
+npm run audit:availability
+```
 
-Campos permitidos propuestos:
-- `date`: fecha del bloque.
-- `start`: hora de inicio.
-- `end`: hora de fin.
-- `occupied`: true.
+La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No debe apuntarse a un proyecto Firebase real sin un procedimiento separado y autorización explícita.
 
-No copiar ningún dato de cliente, UID, bookingId, dirección, teléfono, email ni técnico.
+## Reglas y pruebas
 
-La preparación debe poder repetirse sin crear duplicados y debe informar cuántos documentos creó, cuántos ya existían y cuáles no pudo procesar.
+- `firestore.rules` es el archivo configurado en `firebase.json`.
+- Los tests de reglas leen ese mismo archivo.
+- Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
+- Las Cloud Functions usan Admin SDK y validan autenticación, servicio, horario y disponibilidad antes de modificar los datos.
+- La suite aprobada previamente incluyó 11 pruebas de reglas y 25 pruebas de integración de funciones. Las nuevas pruebas de interfaz están en validación aparte.
 
-### 3. Verificación antes del cambio
+## Activación futura
 
-No continuar hasta comprobar:
-- Cada slot válido tiene exactamente un documento availability con el mismo ID.
-- Ningún documento availability contiene campos privados.
-- Los bloqueos con inconsistencias fueron resueltos manualmente o quedaron fuera de la activación hasta ser revisados.
-- La cantidad de bloqueos válidos coincide entre ambas colecciones.
-- La agenda administrativa sigue pudiendo relacionar slots con bookings.
+Antes de publicar:
+1. Ejecutar auditoría en un proyecto de prueba con datos ficticios.
+2. Verificar integridad de reservas y bloqueos en el entorno real mediante un respaldo y procedimiento de solo lectura, si se autoriza.
+3. Desplegar primero las Cloud Functions actualizadas.
+4. Publicar la web que consume las funciones callable.
+5. Desplegar las reglas estrictas.
+6. Probar los flujos completos con usuarios separados de cliente y administración.
 
-### 4. Adaptación del código en la rama de prueba
-
-Una vez preparada y verificada la migración:
-- El formulario público consulta únicamente `availability`.
-- La reserva puntual crea `bookings`, `slots` y `availability` en una sola transacción.
-- La transacción comprueba que el bloque interno y el documento de disponibilidad no existan antes de reservar.
-- La cancelación elimina `slots` y `availability` y actualiza `bookings` en una sola transacción.
-- La agenda administrativa sigue leyendo `slots` y `bookings`; nunca necesita exponer esos datos al cliente.
-- Las solicitudes programadas y las solicitudes pendientes de coordinación no crean documentos en ninguna de las dos colecciones de bloqueos.
-
-### 5. Reglas y pruebas
-
-La propuesta de reglas debe:
-- Permitir a usuarios autenticados leer únicamente la disponibilidad mínima.
-- Impedir que un cliente cree, modifique o elimine disponibilidad por separado.
-- Exigir que la reserva puntual y sus documentos de bloqueo/disponibilidad coincidan en el estado posterior de la misma operación atómica mediante `getAfter()`.
-- Proteger `slots`, `technicians` y `scheduleExceptions` para administración, con excepciones estrictas y justificadas para operaciones de reserva/cancelación validadas.
-- Limitar la lectura de `bookings` al titular y a administradores.
-- Validar los campos y estados permitidos, no solo el UID.
-
-Pruebas necesarias en Firebase Emulator Suite:
-1. Cliente reserva un bloque libre: se crean los tres documentos relacionados.
-2. Dos clientes intentan reservar el mismo bloque: solo una operación tiene éxito.
-3. Cliente intenta crear solo `slots` o solo `availability`: se rechaza.
-4. Cliente intenta leer `slots` o reservas ajenas: se rechaza.
-5. Cliente consulta disponibilidad: recibe únicamente los campos mínimos.
-6. Cancelación autorizada elimina ambos bloqueos y actualiza la reserva de forma atómica.
-7. Si una escritura falla, no queda ningún documento parcial.
-8. Admin puede consultar la agenda y los técnicos; un cliente no puede hacerlo.
-
-### 6. Activación y reversión
-
-La activación en Firebase y la publicación son pasos separados y requieren autorización explícita.
-
-Antes de activar:
-- respaldar nuevamente los datos;
-- verificar la equivalencia entre `slots` y `availability`;
-- ejecutar las pruebas del emulador;
-- revisar las reglas completas y los permisos efectivos.
-
-Si se detecta un problema, detener nuevas reservas y volver al código/reglas previamente aprobados siguiendo un procedimiento revisado. No borrar `slots`, `availability` ni reservas como método de reversión.
-
-## Límites actuales
-
-- No se ha consultado ni modificado la base Firebase real.
-- No se conoce todavía el volumen ni la consistencia de los documentos existentes.
-- El repositorio ya contiene `firebase.json`, `package.json`, reglas aisladas de prueba y pruebas automatizadas para Firebase Emulator Suite.
-- Se agregó `scripts/audit-availability.js`: auditoría de solo lectura que exige el emulador y compara `slots`, `bookings` y `availability`, detectando relaciones inconsistentes y campos privados. Se ejecuta con `npm run audit:availability`.
-- La auditoría no migra, no crea ni modifica documentos. La migración real continúa pendiente de respaldo, inspección y autorización explícita.
-- Este documento no autoriza despliegues, migraciones ni cambios en producción.
+**No se desplegó Firebase, no se migraron datos y no se publicó la aplicación.**
