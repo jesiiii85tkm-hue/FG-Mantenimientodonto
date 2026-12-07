@@ -53,8 +53,9 @@ async function main() {
   }
 
   for (const [bookingId, booking] of bookings) {
-    if (booking.slotId && !slots.has(booking.slotId)) {
-      issues.push(`reserva con slotId sin slot: ${bookingId}`);
+    // Una reserva cancelada conserva su slotId como historial, aunque el bloqueo se libere.
+    if (booking.status !== "Cancelada" && booking.slotId && !slots.has(booking.slotId)) {
+      issues.push(`reserva activa con slotId sin slot: ${bookingId}`);
     }
   }
   for (const slotId of availability.keys()) {
