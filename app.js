@@ -929,6 +929,12 @@ async function loadAdmin() {
             if (latest.status === "Cancelada" || latest.scheduleType !== "Programado") {
               throw new Error("La solicitud ya no se puede coordinar.");
             }
+            // Evita que una segunda sesión sobrescriba una coordinación modificada
+            // desde que se cargó esta tarjeta del panel.
+            if ((latest.confirmedDate || "") !== (b.confirmedDate || "") ||
+                (latest.confirmedTime || "") !== (b.confirmedTime || "")) {
+              throw new Error("Otro administrador modificó esta coordinación. Actualizá el panel antes de continuar.");
+            }
             const sameDateQuery = query(
               collection(db, "bookings"),
               where("confirmedDate", "==", confirmedDate)
