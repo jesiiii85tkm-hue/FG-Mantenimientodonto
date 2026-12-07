@@ -6,7 +6,7 @@ import {
   assertFails,
   assertSucceeds
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 
 const projectId = 'demo-fg-mantenimiento';
 let testEnv;
@@ -33,6 +33,8 @@ beforeEach(async () => {
     await setDoc(doc(context.firestore(), 'availability', '2030-01-10_0800'), {
       date: '2030-01-10', start: '08:00', end: '11:00', occupied: true
     });
+    await setDoc(doc(context.firestore(), 'bookings', 'programmed-1'), { userId: 'cliente-1', scheduleType: 'Programado', status: 'Pendiente', confirmedDate: '2030-01-12', confirmedTime: '10:30', coordinatedAt: null, operationalStatus: 'Confirmado' });
+    await setDoc(doc(context.firestore(), 'programmedLocks', '2030-01-12_1030'), { bookingId: 'programmed-1', date: '2030-01-12', time: '10:30' });
     await setDoc(doc(context.firestore(), 'slots', '2030-01-10_0800'), {
       bookingUser: 'cliente-1', bookingId: 'booking-1',
       date: '2030-01-10', start: '08:00', end: '11:00'
@@ -151,15 +153,23 @@ test('cliente no puede leer técnicos ni excepciones internas de agenda', async 
   await assertSucceeds(getDoc(doc(adminDb, 'scheduleExceptions', '2030-01-12_0800')));
 });
 
-test('solo administración puede leer y administrar locks de trabajos programados', async () => {
+test('los clientes no acceden a locks y administración no puede crearlos ni modificarlos directamente', async () => {
   const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
   const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+  const lock = doc(adminDb, 'programmedLocks', '2030-01-12_1030');
   await assertFails(getDoc(doc(clientDb, 'programmedLocks', '2030-01-12_1030')));
-  await assertFails(setDoc(doc(clientDb, 'programmedLocks', '2030-01-12_1030'), {
-    bookingId: 'forged-booking', date: '2030-01-12', time: '10:30'
-  }));
-  await assertSucceeds(setDoc(doc(adminDb, 'programmedLocks', '2030-01-12_1030'), {
-    bookingId: 'booking-1', date: '2030-01-12', time: '10:30'
-  }));
-  await assertSucceeds(getDoc(doc(adminDb, 'programmedLocks', '2030-01-12_1030')));
+  await assertFails(setDoc(doc(clientDb, 'programmedLocks', '2030-01-12_1100'), { bookingId: 'forged-booking', date: '2030-01-12', time: '11:00' }));
+  await assertSucceeds(getDoc(lock));
+  await assertFails(setDoc(doc(adminDb, 'programmedLocks', '2030-01-12_1100'), { bookingId: 'programmed-1', date: '2030-01-12', time: '11:00' }));
+  await assertFails(updateDoc(lock, { time: '11:00' }));
+  await assertSucceeds(deleteDoc(lock));
+});
+
+test('administración no puede cambiar directamente la fecha ni hora confirmada', async () => {
+  const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+  const booking = doc(adminDb, 'bookings', 'programmed-1');
+  await assertFails(updateDoc(booking, { confirmedDate: '2030-01-13' }));
+  await assertFails(updateDoc(booking, { confirmedTime: '11:00' }));
+  await assertFails(updateDoc(booking, { coordinatedAt: 'manual' }));
+  await assertSucceeds(updateDoc(booking, { operationalStatus: 'En camino' }));
 });
