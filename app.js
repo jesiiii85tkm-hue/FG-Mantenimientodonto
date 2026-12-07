@@ -227,11 +227,12 @@ async function loadAvailableSlots() {
       const id = date + "_" + block.start.replace(":", "");
       const closed = publicBlock.status === "closed";
       const occupied = publicBlock.status === "occupied";
-      const unavailable = closed || occupied;
+      const elapsed = publicBlock.status === "elapsed";
+      const unavailable = closed || occupied || elapsed;
       const button = document.createElement("button");
       button.type = "button";
       button.className = unavailable ? "secondary slot-button unavailable" : "slot-button";
-      button.textContent = closed ? block.label + " · No disponible" : occupied ? block.label + " · Ocupado" : block.label;
+      button.textContent = elapsed ? block.label + " · Horario vencido" : closed ? block.label + " · No disponible" : occupied ? block.label + " · Ocupado" : block.label;
       button.disabled = unavailable;
       button.onclick = () => {
         selectedSlot = { id, date, ...block };
