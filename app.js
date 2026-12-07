@@ -937,6 +937,10 @@ async function loadAdmin() {
           message("technicianMsg", "La hora acordada debe estar entre las 08:00 y las 18:00.");
           return;
         }
+        if (confirmedDate === todayLocal() && confirmedTime <= buenosAiresDateTime().time) {
+          message("technicianMsg", "Para hoy, elegí un horario posterior a la hora actual de Buenos Aires.");
+          return;
+        }
         confirmButton.disabled = true;
         try {
           await runTransaction(db, async transaction => {
