@@ -554,7 +554,25 @@ $("addException").onclick = async () => {
           + Number(range[1].slice(3)) && lockMinute < Number(range[2].slice(0, 2)) * 60
           + Number(range[2].slice(3)));
       });
-      if (slotSnaps.some(s => s.exists()) || availabilitySnaps.some(s => s.exists()) || overlapsProgrammed) {
+      // Compatibilidad con trabajos programados antiguos que todavía no tengan locks.
+      const programmedBookingsSnap = await transaction.get(query(
+        collection(db, "bookings"),
+        where("confirmedDate", "==", date)
+      ));
+      const overlapsLegacyProgrammed = programmedBookingsSnap.docs.some(bookingDoc => {
+        const booking = bookingDoc.data();
+        if (booking.status === "Cancelada" || booking.scheduleType !== "Programado" || !booking.confirmedTime) return false;
+        const [hour, minute] = booking.confirmedTime.split(":").map(Number);
+        const startMinute = hour * 60 + minute;
+        const service = servicesCache.find(item => item.id === booking.serviceId);
+        const duration = Number(booking.durationMinutes) || Number(service?.durationMinutes) || 15;
+        const endMinute = startMinute + duration;
+        return ranges.some(range => startMinute < Number(range[2].slice(0, 2)) * 60
+          + Number(range[2].slice(3)) && endMinute > Number(range[1].slice(0, 2)) * 60
+          + Number(range[1].slice(3)));
+      });
+      if (slotSnaps.some(s => s.exists()) || availabilitySnaps.some(s => s.exists())
+        || overlapsProgrammed || overlapsLegacyProgrammed) {
         throw new Error("Hay una reserva o un trabajo programado que se superpone con ese horario. Reprogramalo o cancelalo antes de bloquearlo.");
       }
       const range = ranges[0];
