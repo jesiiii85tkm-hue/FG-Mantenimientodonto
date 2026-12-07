@@ -44,13 +44,13 @@ function programmedLockIds(date, time, durationMinutes) {
   const [hour, minute] = time.split(":").map(Number);
   const start = hour * 60 + minute;
   const duration = Number(durationMinutes) || 15;
-  const ids = [];
+  const ids = [date + "_" + time.replace(":", "")];
   for (let value = start; value < start + duration; value += 15) {
     const hh = String(Math.floor(value / 60)).padStart(2, "0");
     const mm = String(value % 60).padStart(2, "0");
     ids.push(date + "_" + hh + mm);
   }
-  return ids;
+  return [...new Set(ids)];
 }
 
 function showTab(name) {
@@ -1047,7 +1047,7 @@ async function loadAdmin() {
           return;
         }
         if (confirmedTime < "08:00" || confirmedTime > "17:45" || Number(confirmedTime.slice(3)) % 15 !== 0) {
-          message("technicianMsg", "La hora acordada debe estar entre las 08:00 y las 18:00.");
+          message("technicianMsg", "La hora acordada debe estar entre las 08:00 y las 17:45, en intervalos de 15 minutos.");
           return;
         }
         if (confirmedDate === todayLocal() && confirmedTime <= buenosAiresDateTime().time) {
