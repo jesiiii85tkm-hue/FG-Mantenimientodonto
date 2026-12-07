@@ -175,10 +175,19 @@ const punctualBlocks = [
 ];
 let selectedSlot = null;
 let availabilityRequestId = 0;
-const todayLocal = () => {
-  const d = new Date();
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+const buenosAiresDateTime = () => {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return {
+    date: values.year + "-" + values.month + "-" + values.day,
+    time: values.hour + ":" + values.minute
+  };
 };
+const todayLocal = () => buenosAiresDateTime().date;
 $("bookingDate").min = todayLocal();
 $("requestedDate").min = todayLocal();
 
@@ -270,8 +279,7 @@ $("bookBtn").onclick = async () => {
       return;
     }
     if (requestedDate === todayLocal()) {
-      const now = new Date();
-      const currentTime = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      const currentTime = buenosAiresDateTime().time;
       if (requestedTime <= currentTime) {
         message("bookingMsg", "Elegí un horario posterior a la hora actual.");
         return;
