@@ -212,3 +212,9 @@ test("el script de datos de prueba exige emuladores y solo crea cuentas ficticia
   assert.match(seedScript, /cliente@fg\.test/);
   assert.match(seedScript, /createdForEmulator: true/);
 });
+
+test("el acceso permite solicitar recuperación de contraseña por correo", () => {
+  assert.match(html, /id="resetPassword"/);
+  assert.match(app, /sendPasswordResetEmail\(auth, email\)/);
+  assert.match(app, /Si ese correo tiene una cuenta, vas a recibir un enlace/);
+});
