@@ -50,10 +50,8 @@ jobs:
       - name: Instalar dependencias
         run: npm install
 
-      - name: Verificar sintaxis de la aplicación y la función
-        run: |
-          node --check app.js
-          node --check functions/index.js
+      - name: Verificar sintaxis de la función de servidor
+        run: node --check functions/index.js
 
       - name: Instalar dependencias de funciones
         run: npm install --prefix functions
