@@ -696,7 +696,8 @@ async function loadAdmin() {
     const schedule = document.createElement("p");
     schedule.className = "muted small";
     if (b.scheduleType === "Programado") {
-      schedule.textContent = "Trabajo programado · Fecha solicitada: " + (b.requestedDate || "Sin indicar") + " · Hora solicitada: " + (b.requestedTime || "Sin indicar");
+      schedule.textContent = "Trabajo programado · Fecha solicitada: " + (b.requestedDate || "Sin indicar") + " · Hora solicitada: " + (b.requestedTime || "Sin indicar")
+        + (b.confirmedDate && b.confirmedTime ? " · CONFIRMADO: " + b.confirmedDate + " a las " + b.confirmedTime : "");
     } else if (b.date) {
       schedule.textContent = "Trabajo puntual · " + b.date + " · " + (b.startTime || "") + " a " + (b.endTime || "");
     } else {
