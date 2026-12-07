@@ -270,10 +270,8 @@ $("bookBtn").onclick = async () => {
       }
     }
   }
-  if (!programmed && $("bookingDate").value && !selectedSlot) {
-    message("bookingMsg", "Elegí un horario libre o enviá la solicitud sin fecha para coordinar.");
-    return;
-  }
+  // Si no se eligió un bloque libre, permitir enviar una solicitud de coordinación
+  // incluso cuando el cliente ya había consultado una fecha sin disponibilidad.
 
   const baseBooking = {
     userId: currentUser.uid,
