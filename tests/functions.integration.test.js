@@ -421,3 +421,32 @@ test('confirmación programada exige duración configurada en el servicio', asyn
     bookingId: 'no-duration', confirmedDate: futureDate, confirmedTime: '10:30'
   }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /Configurá la duración/);
 });
+
+
+test('la duración configurada del servicio protege reservas antiguas sin duración guardada', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('legacy-long').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado',
+    status: 'Pendiente', confirmedDate: futureDate, confirmedTime: '10:30'
+  });
+  await db.collection('bookings').doc('new-after-legacy').set({
+    userId: 'client-2', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'new-after-legacy', confirmedDate: futureDate, confirmedTime: '11:00'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /superpone/);
+});
+
+test('la confirmación programada respeta bloqueos de agenda de FG', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('scheduleExceptions').doc(futureDate + '_1100').set({
+    date: futureDate, block: '1100', start: '11:00', end: '14:00',
+    reason: 'Mantenimiento interno', active: true
+  });
+  await db.collection('bookings').doc('blocked-program').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'blocked-program', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /bloqueo de agenda/);
+});
