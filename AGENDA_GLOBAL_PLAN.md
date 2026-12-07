@@ -36,6 +36,7 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 - La reprogramación administrativa de reservas puntuales valida el bloque anterior, el destino, las excepciones y todos los locks programados de 15 minutos que intersectan el bloque completo de tres horas antes de mover el bloqueo en una transacción. Rechaza destinos que se superponen con trabajos programados.
 - La reprogramación y cancelación liberan todos los tramos anteriores cuando se verifica que pertenecen a esa reserva. Las reservas antiguas sin duración guardada usan la duración configurada en su servicio para detectar cruces.
 - La administración puede gestionar excepciones por día completo o por bloque; no se permite cerrar un tramo ya ocupado.
+- La agenda administrativa refleja los locks programados y detecta también trabajos confirmados antiguos sin locks, para no mostrar como libre un bloque ocupado.
 - La asignación de técnicos y los estados operativos son internos de FG.
 - “Mis solicitudes” usa una función callable que devuelve campos permitidos y omite identificadores/nombres de técnicos y datos de contacto.
 
@@ -50,10 +51,10 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 ## Pruebas aprobadas
 
 La última ejecución completa de reservas y seguridad aprobó:
-- 13 pruebas de contrato de interfaz.
+- 15 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
 - 36 pruebas de integración de funciones.
-- 60 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions (run 47884829636).
+- 62 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions (run 47889094258).
 
 ## Pendientes antes de publicar
 
