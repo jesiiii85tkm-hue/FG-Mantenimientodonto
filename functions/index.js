@@ -333,7 +333,7 @@ function programmedInterval(date, time, durationMinutes) {
   if (startMinute < 480 || startMinute >= 1080 || startMinute % 15 !== 0
     || durationMinutes < 15 || durationMinutes > 600 || durationMinutes % 15 !== 0
     || endMinute > 1080) {
-    throw new HttpsError("invalid-argument", "La duración debe estar configurada en bloques de 15 minutos y el trabajo debe finalizar antes de las 18:00.");
+    throw new HttpsError("invalid-argument", "La duración debe estar configurada en bloques de 15 minutos y el trabajo debe finalizar como máximo a las 18:00.");
   }
   const ids = [];
   for (let minuteOfDay = startMinute; minuteOfDay < endMinute; minuteOfDay += 15) {
