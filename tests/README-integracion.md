@@ -24,4 +24,16 @@ La suite completa aprobada en CI contiene 16 pruebas de contrato de interfaz, 12
 - Reglas de Firestore que permiten administrar el catálogo solo a usuarios administradores y bloquean cambios de clientes.
 - Precio y modalidad leídos desde Firestore, no confiados al navegador.
 
+## Prueba visual local aislada
+
+Para probar la interfaz completa sin tocar Firebase real:
+
+1. `npm install && npm install --prefix functions`
+2. `firebase emulators:start --only auth,firestore,functions --project demo-fg-mantenimiento`
+3. En otra terminal: `npm run seed:emulator`
+4. En otra terminal: `python3 -m http.server 5000`
+5. Abrir `http://localhost:5000/?emulator=1`.
+
+Usar `admin@fg.test` / `FgAdmin123!` para revisar el panel y `cliente@fg.test` / `FgCliente123!` para revisar la experiencia del consultorio. Los emuladores son locales y no deben reemplazarse por un proyecto real.
+
 La ejecución de CI es la que determina el resultado; la existencia del test no equivale a una prueba aprobada.
