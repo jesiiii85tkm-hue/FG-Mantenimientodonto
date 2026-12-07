@@ -208,7 +208,7 @@ async function loadAvailableSlots() {
   area.textContent = "Consultando disponibilidad…";
   try {
     const [snap, dayClosure, blockClosures] = await Promise.all([
-      getDocs(collection(db, "availability")),
+      getDocs(query(collection(db, "availability"), where("date", "==", date))),
       getDoc(doc(db, "scheduleExceptions", date + "_ALL")),
       Promise.all(punctualBlocks.map(block => getDoc(doc(db, "scheduleExceptions", date + "_" + block.start.replace(":", "")))))
     ]);
