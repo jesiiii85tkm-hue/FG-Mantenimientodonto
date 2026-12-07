@@ -18,7 +18,7 @@ Aplicación web para que consultorios odontológicos consulten el catálogo de F
 - Gestión de técnicos y asignación interna de trabajos.
 - Agenda global de siete días, todos los días de la semana.
 - Bloqueos por fecha completa o por bloque horario.
-- Confirmación y reprogramación de trabajos programados.
+- Confirmación y reprogramación de trabajos programados con duración configurable y bloqueo integral por tramos de 15 minutos.
 - Reprogramación y cancelación de reservas puntuales.
 - Estados operativos separados del estado de solicitud.
 
@@ -28,7 +28,7 @@ Aplicación web para que consultorios odontológicos consulten el catálogo de F
 - Bloques puntuales: 08:00–11:00, 11:00–14:00 y 14:00–17:00.
 - El tramo 17:00–18:00 queda como margen.
 - Instalación, desinstalación, modificación y mudanza se configuran como trabajos programados.
-- Los trabajos programados no ocupan agenda hasta que FG confirma fecha y hora.
+- Los trabajos programados no ocupan agenda hasta que FG confirma fecha y hora. Cada servicio programado tiene duración configurable (15–600 minutos); el sistema impide superposiciones y permite turnos contiguos.
 - La agenda es global; el técnico se asigna internamente.
 
 ## Arquitectura y seguridad
