@@ -72,6 +72,23 @@ test('dos clientes concurrentes no pueden ocupar el mismo bloque', async () => {
   assert.equal((await db.collection('availability').get()).size, 1);
 });
 
+
+test('reserva puntual rechaza una fecha inexistente', async () => {
+  await assert.rejects(
+    call(reservePunctualSlot, { ...baseInput, date: '2099-02-31' }),
+    /fecha debe ser válida/
+  );
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
+test('reserva puntual rechaza enlaces de ubicación no seguros', async () => {
+  await assert.rejects(
+    call(reservePunctualSlot, { ...baseInput, mapsLink: 'javascript:alert(1)' }),
+    /enlace de ubicación no es válido/
+  );
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
 test('reserva rechaza bloque horario no permitido', async () => {
   await assert.rejects(
     call(reservePunctualSlot, { ...baseInput, start: '17:00', end: '18:00' }),
