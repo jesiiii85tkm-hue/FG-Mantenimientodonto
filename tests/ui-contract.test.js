@@ -88,3 +88,24 @@ test("la disponibilidad pública devuelve solo fecha, bloque y estado", () => {
   assert.match(source, /return \{\s*start,\s*end: BLOCKS\[start\],\s*status:/);
   assert.doesNotMatch(source, /bookingId|userId|clientName|clinicName|phone|email|reason/);
 });
+
+
+test("la administración permite configurar duración para cada servicio programado", () => {
+  assert.match(html, /id="programDurationField"/);
+  assert.match(html, /id="newDuration"[^>]*step="15"/);
+  assert.match(app, /durationMinutes/);
+  assert.match(app, /Guardar duración/);
+  assert.match(app, /programmedLockIds/);
+});
+
+test("la agenda impide crear bloqueos de FG sobre trabajos programados", () => {
+  assert.match(app, /where\("date", "==", date\)/);
+  assert.match(app, /overlapsProgrammed/);
+});
+
+test("la confirmación programada bloquea el intervalo completo en tramos de 15 minutos", () => {
+  assert.match(fn, /function programmedInterval/);
+  assert.match(fn, /durationMinutes/);
+  assert.match(fn, /intervalo se superpone/);
+  assert.match(fn, /confirmedEndTime/);
+});
