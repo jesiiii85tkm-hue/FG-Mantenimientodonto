@@ -50,7 +50,8 @@ test("el cliente consulta catálogo, reserva un bloque y sigue su solicitud", as
 
 test("FG confirma un trabajo programado, asigna técnico y al cancelar libera la agenda", async ({ page }) => {
   await login(page, "cliente@fg.test", "FgCliente123!");
-  await page.locator("#serviceSelect").selectOption("service-programado");
+  const programmedService = page.locator(".service").filter({ hasText: "Instalación de sillón" });
+  await programmedService.getByRole("button", { name: "Elegir servicio" }).click();
   await fillCustomerDetails(page, "Programado");
   const requestedDate = await dateOffset(page, 3);
   await page.locator("#requestedDate").fill(requestedDate);
@@ -86,7 +87,8 @@ test("FG confirma un trabajo programado, asigna técnico y al cancelar libera la
   await page.locator("#logout").click();
   await expect(page.locator("#auth")).toBeVisible();
   await login(page, "cliente@fg.test", "FgCliente123!");
-  await page.locator("#serviceSelect").selectOption("service-puntual");
+  const punctualService = page.locator(".service").filter({ hasText: "Cambio de manguera" });
+  await punctualService.getByRole("button", { name: "Elegir servicio" }).click();
   await page.locator("#bookingDate").fill(requestedDate);
   const firstBlock = page.locator(".slot-button").first();
   await expect(firstBlock).toContainText("08:00 a 11:00");
