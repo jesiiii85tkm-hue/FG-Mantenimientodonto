@@ -500,7 +500,7 @@ $("addService").onclick = async () => {
     $("newDesc").value = "";
     $("newPrice").value = "";
     $("newScheduleType").value = "Puntual";
-    $("newDuration").value = "180";
+    $("newDuration").value = "";
     $("programDurationField").classList.add("hidden");
     $("newImage").value = "";
 
@@ -543,8 +543,19 @@ $("addException").onclick = async () => {
       const availabilitySnaps = [];
       for (const ref of slotRefs) slotSnaps.push(await transaction.get(ref));
       for (const ref of availabilityRefs) availabilitySnaps.push(await transaction.get(ref));
-      if (slotSnaps.some(s => s.exists()) || availabilitySnaps.some(s => s.exists())) {
-        throw new Error("Hay una reserva o un bloque ocupado en ese horario. Reprogramalo o cancelalo antes de bloquearlo.");
+      const programmedLocksSnap = await transaction.get(query(
+        collection(db, "programmedLocks"),
+        where("date", "==", date)
+      ));
+      const overlapsProgrammed = programmedLocksSnap.docs.some(lockDoc => {
+        const hhmm = lockDoc.id.split("_")[1] || "";
+        const lockMinute = Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(2, 4));
+        return ranges.some(range => lockMinute >= Number(range[1].slice(0, 2)) * 60
+          + Number(range[1].slice(3)) && lockMinute < Number(range[2].slice(0, 2)) * 60
+          + Number(range[2].slice(3)));
+      });
+      if (slotSnaps.some(s => s.exists()) || availabilitySnaps.some(s => s.exists()) || overlapsProgrammed) {
+        throw new Error("Hay una reserva o un trabajo programado que se superpone con ese horario. Reprogramalo o cancelalo antes de bloquearlo.");
       }
       const range = ranges[0];
       transaction.create(exceptionRef, {
@@ -709,7 +720,7 @@ async function loadAdmin() {
           const programmedLine = document.createElement("div");
           programmedLine.className = "agenda-slot occupied";
           const programmedTime = document.createElement("b");
-          programmedTime.textContent = booking.confirmedTime;
+          programmedTime.textContent = booking.confirmedTime + "–" + (booking.confirmedEndTime || "fin pendiente") + " · " + (booking.durationMinutes || "sin duración") + " min";
           const programmedInfo = document.createElement("span");
           programmedInfo.textContent =
             (booking.clinicName || booking.clientName || "Consultorio") +
