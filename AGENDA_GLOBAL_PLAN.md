@@ -49,10 +49,10 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 ## Pruebas aprobadas
 
 La última ejecución completa de reservas y seguridad aprobó:
-- 11 pruebas de contrato de interfaz.
+- 12 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
 - 32 pruebas de integración de funciones.
-- 54 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
+- 55 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
 
 ## Pendientes antes de publicar
 
