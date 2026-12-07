@@ -47,9 +47,9 @@ Estas operaciones administrativas deben volver a comprobarse en una prueba visua
 
 La última ejecución completa aprobó:
 - 16 pruebas de contrato de interfaz.
-- 11 pruebas de reglas de Firestore.
+- 12 pruebas de reglas de Firestore.
 - 37 pruebas de integración de Cloud Functions.
-- 64 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47889946358).
+- 65 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47890496582).
 
 ## Despliegue
 
