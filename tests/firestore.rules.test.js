@@ -6,7 +6,7 @@ import {
   assertFails,
   assertSucceeds
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 
 const projectId = 'demo-fg-mantenimiento';
 let testEnv;
@@ -97,6 +97,21 @@ test('cliente no puede crear una reserva puntual como si estuviera confirmada', 
 test('cliente no puede crear reservas directamente ni siquiera para coordinación', async () => {
   const db = testEnv.authenticatedContext('cliente-1').firestore();
   await assertFails(setDoc(doc(db, 'bookings', 'coordination-request'), bookingData('cliente-1')));
+});
+
+test('cliente puede consultar sus solicitudes sin acceder a las de otros usuarios', async () => {
+  await testEnv.withSecurityRulesDisabled(async context => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'bookings', 'booking-own'), bookingData('cliente-1'));
+    await setDoc(doc(db, 'bookings', 'booking-other'), bookingData('cliente-2'));
+  });
+
+  const db = testEnv.authenticatedContext('cliente-1').firestore();
+  const ownRequests = await assertSucceeds(getDocs(
+    query(collection(db, 'bookings'), where('userId', '==', 'cliente-1'))
+  ));
+  assert.equal(ownRequests.size, 1);
+  assert.equal(ownRequests.docs[0].id, 'booking-own');
 });
 
 test('cliente no puede leer la reserva de otra persona', async () => {
