@@ -126,3 +126,15 @@ test("la reprogramación administrativa de turnos puntuales respeta bloqueos pro
   assert.match(source, /transaction\.get\(lockRef\)/);
   assert.match(source, /programmedLockSnaps\.some\(lockSnap => lockSnap\.exists\(\)\)/);
 });
+
+test("los bloqueos administrativos respetan trabajos programados heredados sin locks", () => {
+  const start = app.indexOf('$("addException").onclick');
+  const end = app.indexOf("// EQUIPO TÉCNICO", start);
+  assert.notEqual(start, -1, "No se encontró el control de bloqueos administrativos");
+  assert.notEqual(end, -1, "No se encontró el final del control de bloqueos administrativos");
+  const source = app.slice(start, end);
+  assert.match(source, /where\("confirmedDate", "==", date\)/);
+  assert.match(source, /booking\.scheduleType !== "Programado"/);
+  assert.match(source, /overlapsLegacyProgrammed/);
+  assert.match(source, /booking\.durationMinutes/);
+});
