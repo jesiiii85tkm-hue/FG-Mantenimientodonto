@@ -629,12 +629,31 @@ async function loadAdmin() {
       cancel.textContent = "Cancelar solicitud";
 
       cancel.onclick = async () => {
-        await updateDoc(doc(db, "bookings", d.id), {
-          status: "Cancelada",
-          operationalStatus: "Cancelado"
-        });
-        if (b.slotId) await deleteDoc(doc(db, "slots", b.slotId));
-        await loadAdmin();
+        cancel.disabled = true;
+        cancel.textContent = "Cancelando…";
+        try {
+          await runTransaction(db, async transaction => {
+            const bookingRef = doc(db, "bookings", d.id);
+            const bookingSnap = await transaction.get(bookingRef);
+            if (!bookingSnap.exists()) throw new Error("La solicitud ya no existe.");
+            const latest = bookingSnap.data();
+            if (latest.status === "Cancelada") return;
+            transaction.update(bookingRef, {
+              status: "Cancelada",
+              operationalStatus: "Cancelado",
+              requestState: "Cancelada"
+            });
+            if (latest.slotId) {
+              transaction.delete(doc(db, "slots", latest.slotId));
+            }
+          });
+          message("technicianMsg", "Solicitud cancelada y bloque liberado si tenía reserva.");
+          await loadAdmin();
+        } catch (e) {
+          message("technicianMsg", "No se pudo cancelar: " + e.message);
+          cancel.disabled = false;
+          cancel.textContent = "Cancelar solicitud";
+        }
       };
 
       el.append(cancel);
