@@ -30,7 +30,8 @@ La clasificación de cada servicio del catálogo debe respetar esta separación.
 
 ## Pendientes antes de activar reservas
 
-- Definir cómo se gestionan reprogramaciones, feriados y excepciones de agenda.
+- Completar y probar reprogramaciones seguras desde administración.
+- Validar el módulo de excepciones de agenda implementado en desarrollo antes de habilitarlo en producción.
 - Diseñar y revisar las reglas de Firestore para impedir dobles reservas y validar que la creación de slot y booking corresponda a la misma transacción.
 - Probar reservas, solicitudes sin disponibilidad, solicitudes programadas, asignaciones, cambios de estado y cancelaciones.
 - Revisar explícitamente cualquier cambio de reglas de Firebase antes de publicarlo.
@@ -42,7 +43,9 @@ La clasificación de cada servicio del catálogo debe respetar esta separación.
 - Las solicitudes sin bloque disponible quedan pendientes de coordinación y no crean slot.
 - El panel administrativo muestra una vista de los próximos siete días con los tres bloques globales y los marca como disponibles u ocupados.
 - El panel permite administrar técnicos, asignarlos a solicitudes y actualizar el estado operativo del trabajo.
-- La vista semanal es informativa por ahora: no permite cerrar días, mover reservas ni crear excepciones.
+- La vista semanal muestra cierres de día y de bloque. Administración puede crear bloqueos con motivo y quitarlos; la creación verifica que no existan reservas en el tramo.
+- La reserva del lado del servidor comprueba excepciones de día y bloque antes de crear booking, slot y disponibilidad.
+- Se agregaron pruebas de integración para bloqueos por día y por bloque, y prueba de permisos de excepciones; las ejecuciones CI de estos últimos cambios están pendientes.
 - La colección technicians todavía necesita una regla de Firestore exclusiva para administradores; la propuesta separada no está desplegada.
 - Las reglas activas actuales de slots requieren una revisión de seguridad antes de activar el flujo en producción.
 
@@ -83,7 +86,7 @@ Esta sección define el comportamiento esperado; todavía no habilita controles 
 
 ### Modelo de datos a evaluar (no creado en Firebase)
 
-- `scheduleExceptions/{exceptionId}`: fecha, tipo, horaInicio/horaFin si aplica, motivo, activo, createdAt y createdBy.
+- `scheduleExceptions/{exceptionId}`: implementación inicial con ID determinista `{fecha}_ALL` o `{fecha}_{bloque}`, fecha, bloque, inicio/fin, motivo, activo, createdAt y createdBy. Acceso exclusivo de administración.
 - Para disponibilidad consultable por clientes, evaluar una representación mínima separada que exponga solo fecha, bloque y disponibilidad, sin UID, nombre, teléfono, dirección ni ID de reserva.
 - Mantener los datos completos de reservas y asignaciones en colecciones protegidas para administración y para el titular de cada solicitud.
 
