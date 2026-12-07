@@ -18,6 +18,8 @@ IMPORTANTE — NO PUBLICAR NI DESPLEGAR
 -------------------------------------
 Esta rama todavía no está publicada ni desplegada en Firebase. No pegar reglas manualmente en Firebase, no publicar GitHub Pages, no desplegar Hosting ni Cloud Functions y no fusionar con main sin autorización expresa.
 
-Antes de operar con clientes reales se requiere una prueba visual completa en un proyecto de prueba, verificar la configuración de Firebase y aprobar expresamente el procedimiento de publicación.
+Para iniciar una prueba visual aislada en la computadora: instalar dependencias con npm install y npm install --prefix functions; ejecutar firebase emulators:start --only auth,firestore,functions --project demo-fg-mantenimiento; en otra terminal ejecutar npm run seed:emulator y python3 -m http.server 5000; abrir http://localhost:5000/?emulator=1. Cuentas ficticias: admin@fg.test / FgAdmin123! y cliente@fg.test / FgCliente123!.
+
+Antes de operar con clientes reales se requiere una prueba visual completa en el emulador, verificar la configuración de Firebase y aprobar expresamente el procedimiento de publicación.
 
 Las instrucciones antiguas sobre técnicos independientes por sede, horarios de 09:00 a 17:00 y bloques de una hora quedan obsoletas.
