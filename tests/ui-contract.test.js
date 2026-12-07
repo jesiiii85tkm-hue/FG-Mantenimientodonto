@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, app, functions, firebaseConfig] = await Promise.all([
+const [html, app, functions, firebaseConfig, serviceWorker, seedScript] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../app.js", import.meta.url), "utf8"),
   readFile(new URL("../functions/index.js", import.meta.url), "utf8"),
-  readFile(new URL("../firebase.json", import.meta.url), "utf8")
+  readFile(new URL("../firebase.json", import.meta.url), "utf8"),
+  readFile(new URL("../sw.js", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/seed-emulator.js", import.meta.url), "utf8")
 ]);
 const firebaseJson = JSON.parse(firebaseConfig);
 
@@ -191,4 +193,22 @@ test("el modo de prueba conecta Auth, Firestore y Functions solo desde localhost
   assert.equal(firebaseJson.emulators.auth.port, 9099);
   assert.equal(firebaseJson.emulators.firestore.port, 8080);
   assert.equal(firebaseJson.emulators.functions.port, 5001);
+});
+
+test("el service worker renueva la caché y prioriza la versión actual cuando hay conexión", () => {
+  assert.match(serviceWorker, /CACHE_NAME = "fg-pwa-v2"/);
+  assert.match(serviceWorker, /self\.skipWaiting\(\)/);
+  assert.match(serviceWorker, /self\.clients\.claim\(\)/);
+  assert.match(serviceWorker, /key\.startsWith\("fg-pwa-"\)/);
+  assert.match(serviceWorker, /const response = await fetch\(request\)/);
+  assert.match(serviceWorker, /cache\.put\(request, response\.clone\(\)\)/);
+});
+
+test("el script de datos de prueba exige emuladores y solo crea cuentas ficticias", () => {
+  assert.match(seedScript, /!process\.env\.FIRESTORE_EMULATOR_HOST/);
+  assert.match(seedScript, /!process\.env\.FIREBASE_AUTH_EMULATOR_HOST/);
+  assert.match(seedScript, /demo-fg-mantenimiento/);
+  assert.match(seedScript, /admin@fg\.test/);
+  assert.match(seedScript, /cliente@fg\.test/);
+  assert.match(seedScript, /createdForEmulator: true/);
 });
