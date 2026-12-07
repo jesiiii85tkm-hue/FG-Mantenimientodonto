@@ -1,7 +1,7 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, runTransaction, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAMVLTMMVD3oV1jkbrf31w8zL5Hrgexbsc",
@@ -161,12 +161,71 @@ async function loadServices() {
   }
 }
 
+// AGENDA GLOBAL
+const punctualBlocks = [
+  { start: "08:00", end: "11:00", label: "08:00 a 11:00" },
+  { start: "11:00", end: "14:00", label: "11:00 a 14:00" },
+  { start: "14:00", end: "17:00", label: "14:00 a 17:00" }
+];
+let selectedSlot = null;
+const todayLocal = () => {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+$("bookingDate").min = todayLocal();
+$("requestedDate").min = todayLocal();
+
+$("serviceSelect").addEventListener("change", () => {
+  const service = servicesCache.find(s => s.id === $("serviceSelect").value);
+  const programmed = service?.scheduleType === "Programado";
+  $("punctualSchedule").classList.toggle("hidden", programmed);
+  $("programmedSchedule").classList.toggle("hidden", !programmed);
+  selectedSlot = null;
+  if (!programmed && $("bookingDate").value) loadAvailableSlots();
+});
+
+$("bookingDate").addEventListener("change", loadAvailableSlots);
+
+async function loadAvailableSlots() {
+  selectedSlot = null;
+  const date = $("bookingDate").value;
+  const area = $("availableSlots");
+  area.innerHTML = "";
+  if (!date) {
+    area.textContent = "Elegí una fecha para consultar los horarios.";
+    return;
+  }
+  if (date < todayLocal()) {
+    area.textContent = "Elegí una fecha desde hoy.";
+    return;
+  }
+  area.textContent = "Consultando disponibilidad…";
+  try {
+    const snap = await getDocs(collection(db, "slots"));
+    const occupied = new Set(snap.docs.map(d => d.id));
+    area.innerHTML = "";
+    punctualBlocks.forEach(block => {
+      const id = date + "_" + block.start.replace(":", "");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = occupied.has(id) ? "secondary slot-button unavailable" : "slot-button";
+      button.textContent = occupied.has(id) ? block.label + " · Ocupado" : block.label;
+      button.disabled = occupied.has(id);
+      button.onclick = () => {
+        selectedSlot = { id, date, ...block };
+        area.querySelectorAll("button").forEach(b => b.classList.remove("selected"));
+        button.classList.add("selected");
+      };
+      area.append(button);
+    });
+  } catch (e) {
+    area.textContent = "No se pudo consultar la agenda. Podés enviar una solicitud para coordinación.";
+  }
+}
+
 // ENVÍO DE SOLICITUDES
 $("bookBtn").onclick = async () => {
-  const service = servicesCache.find(
-    s => s.id === $("serviceSelect").value
-  );
-
+  const service = servicesCache.find(s => s.id === $("serviceSelect").value);
   const clientName = $("clientName").value.trim();
   const clinicName = $("clinicName").value.trim();
   const phone = $("phone").value.trim();
@@ -176,48 +235,81 @@ $("bookBtn").onclick = async () => {
   const mapsLink = $("mapsLink").value.trim();
   const details = $("details").value.trim();
 
-  if (
-    !service ||
-    !clientName ||
-    !clinicName ||
-    !phone ||
-    !province ||
-    !location ||
-    !address
-  ) {
+  if (!service || !clientName || !clinicName || !phone || !province || !location || !address) {
     message("bookingMsg", "Completá todos los datos obligatorios.");
     return;
   }
 
-  try {
-    await addDoc(collection(db, "bookings"), {
-      userId: currentUser.uid,
-      email: currentUser.email,
-      clientName,
-      clinicName,
-      phone,
-      province,
-      location,
-      address,
-      mapsLink,
-      serviceId: service.id,
-      serviceName: service.name,
-      price: service.price,
-      details,
-      status: "Pendiente",
-      createdAt: serverTimestamp()
-    });
+  const programmed = service.scheduleType === "Programado";
+  if (programmed && (!$("requestedDate").value || !$("requestedTime").value)) {
+    message("bookingMsg", "Indicá la fecha y hora que preferís para el trabajo programado.");
+    return;
+  }
+  if (!programmed && $("bookingDate").value && !selectedSlot) {
+    message("bookingMsg", "Elegí un horario libre o enviá la solicitud sin fecha para coordinar.");
+    return;
+  }
 
-    message(
-      "bookingMsg",
-      "¡Solicitud enviada! FG Mantenimientos se comunicará con vos."
-    );
+  const baseBooking = {
+    userId: currentUser.uid,
+    email: currentUser.email,
+    clientName, clinicName, phone, province, location, address, mapsLink,
+    serviceId: service.id, serviceName: service.name, price: service.price,
+    scheduleType: programmed ? "Programado" : "Puntual",
+    details,
+    createdAt: serverTimestamp()
+  };
+
+  try {
+    if (programmed) {
+      await addDoc(collection(db, "bookings"), {
+        ...baseBooking,
+        requestedDate: $("requestedDate").value,
+        requestedTime: $("requestedTime").value,
+        status: "Pendiente de confirmación"
+      });
+      message("bookingMsg", "Solicitud enviada. FG revisará la fecha y el horario y se comunicará para confirmarlos.");
+    } else if (selectedSlot) {
+      const bookingRef = doc(collection(db, "bookings"));
+      const slotRef = doc(db, "slots", selectedSlot.id);
+      await runTransaction(db, async transaction => {
+        const slotSnap = await transaction.get(slotRef);
+        if (slotSnap.exists()) throw new Error("Ese horario acaba de ser ocupado. Elegí otro bloque.");
+        transaction.set(slotRef, {
+          bookingUser: currentUser.uid,
+          bookingId: bookingRef.id,
+          date: selectedSlot.date,
+          start: selectedSlot.start,
+          end: selectedSlot.end
+        });
+        transaction.set(bookingRef, {
+          ...baseBooking,
+          date: selectedSlot.date,
+          startTime: selectedSlot.start,
+          endTime: selectedSlot.end,
+          slotId: selectedSlot.id,
+          status: "Confirmada"
+        });
+      });
+      message("bookingMsg", "¡Turno reservado! El bloque quedó ocupado en la agenda global. FG te contactará para coordinar el técnico.");
+    } else {
+      await addDoc(collection(db, "bookings"), {
+        ...baseBooking,
+        status: "Pendiente de coordinación"
+      });
+      message("bookingMsg", "Solicitud recibida. FG coordinará una fecha y te asignará un técnico a la brevedad.");
+    }
 
     $("details").value = "";
     $("mapsLink").value = "";
-
+    $("bookingDate").value = "";
+    $("requestedDate").value = "";
+    $("requestedTime").value = "";
+    selectedSlot = null;
+    $("availableSlots").textContent = "Elegí una fecha para consultar los horarios.";
   } catch (e) {
-    message("bookingMsg", "No se pudo enviar la solicitud: " + e.message);
+    message("bookingMsg", "No se pudo completar la solicitud: " + e.message);
+    if (selectedSlot) await loadAvailableSlots();
   }
 };
 
@@ -347,6 +439,7 @@ async function loadAdmin() {
         await updateDoc(doc(db, "bookings", d.id), {
           status: "Cancelada"
         });
+        if (b.slotId) await deleteDoc(doc(db, "slots", b.slotId));
         await loadAdmin();
       };
 
