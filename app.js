@@ -1236,7 +1236,36 @@ async function loadAdmin() {
     const row = document.createElement("div");
     row.className = "booking";
     const name = document.createElement("b");
-    name.textContent = `${s.name} — ${money(s.price)} · ${s.scheduleType === "Programado" ? "Programado" : "Puntual"}`;
+    name.textContent = `${s.name} · ${s.scheduleType === "Programado" ? "Programado" : "Puntual"}`;
+
+    const priceLabel = document.createElement("label");
+    priceLabel.textContent = "Precio (ARS)";
+    const priceInput = document.createElement("input");
+    priceInput.type = "number";
+    priceInput.min = "0";
+    priceInput.step = "1";
+    priceInput.value = String(Number(s.price) || 0);
+    const savePrice = document.createElement("button");
+    savePrice.type = "button";
+    savePrice.textContent = "Guardar precio";
+    savePrice.onclick = async () => {
+      const price = Number(priceInput.value);
+      if (!Number.isInteger(price) || price < 0) {
+        message("technicianMsg", "Ingresá un precio válido, sin valores negativos.");
+        return;
+      }
+      savePrice.disabled = true;
+      try {
+        await updateDoc(doc(db, "services", d.id), { price });
+        message("technicianMsg", "Precio actualizado para " + s.name + ".");
+        await loadServices();
+        await loadAdmin();
+      } catch (e) {
+        message("technicianMsg", "No se pudo actualizar el precio: " + e.message);
+        savePrice.disabled = false;
+      }
+    };
+    priceLabel.append(priceInput);
 
     if (s.scheduleType === "Programado") {
       const durationLabel = document.createElement("label");
@@ -1268,9 +1297,9 @@ async function loadAdmin() {
         }
       };
       durationLabel.append(durationInput);
-      row.append(name, durationLabel, saveDuration);
+      row.append(name, priceLabel, savePrice, durationLabel, saveDuration);
     } else {
-      row.append(name);
+      row.append(name, priceLabel, savePrice);
     }
 
     const del = document.createElement("button");
