@@ -16,7 +16,7 @@ La función callable `reservePunctualSlot`:
 
 - Servicio puntual sin bloque elegido: crea una solicitud pendiente de coordinación, sin ocupar horario.
 - Servicio programado: guarda fecha y hora preferidas como pendiente de confirmación, sin ocupar horario.
-- La solicitud programada solo ocupa un horario cuando FG confirma una fecha y hora.
+- La solicitud programada solo ocupa agenda cuando FG confirma fecha y hora. Cada servicio debe tener duración configurada (15 a 600 minutos, múltiplos de 15). El inicio se confirma en intervalos de 15 minutos entre 08:00 y 17:45, y el trabajo debe terminar como máximo a las 18:00.
 
 ## Confirmación y reprogramación de trabajos programados
 
@@ -44,10 +44,10 @@ Estas operaciones administrativas deben volver a comprobarse en una prueba visua
 ## Pruebas automatizadas
 
 La última ejecución completa aprobó:
-- 8 pruebas de contrato de interfaz.
+- 11 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
-- 25 pruebas de integración de Cloud Functions.
-- 44 pruebas en total, 0 fallos en la última ejecución aprobada.
+- 32 pruebas de integración de Cloud Functions.
+- 54 pruebas en total, 0 fallos en la última ejecución aprobada.
 
 ## Despliegue
 
