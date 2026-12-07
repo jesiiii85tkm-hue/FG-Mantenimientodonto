@@ -657,10 +657,9 @@ async function loadAdmin() {
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
-            } else if (!slotSnap?.exists() && availabilitySnap?.exists()) {
-              // Limpia un registro de disponibilidad huérfano si ya no existe el slot.
-              transaction.delete(availabilityRef);
             }
+            // Si no se verifica la propiedad del slot, no se elimina availability:
+            // así se evita liberar accidentalmente un bloque que podría ser ajeno.
           });
         } else {
           await updateDoc(doc(db, "bookings", d.id), { operationalStatus: workflowSelect.value });
@@ -770,6 +769,14 @@ async function loadAdmin() {
         const newDate = dateInput.value;
         const newStart = blockSelect.value;
         const targetBlock = punctualBlocks.find(x => x.start === newStart);
+        if (newDate === todayLocal() && targetBlock) {
+          const now = new Date();
+          const currentTime = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+          if (targetBlock.start <= currentTime) {
+            moveMessage.textContent = "No se puede reprogramar para un bloque que ya comenzó o pasó hoy.";
+            return;
+          }
+        }
         if (!newDate || newDate < todayLocal() || !targetBlock) {
           moveMessage.textContent = "Elegí una fecha válida y uno de los bloques disponibles.";
           return;
@@ -972,10 +979,9 @@ async function loadAdmin() {
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
-            } else if (!slotSnap?.exists() && availabilitySnap?.exists()) {
-              // Limpia un registro de disponibilidad huérfano si ya no existe el slot.
-              transaction.delete(availabilityRef);
             }
+            // Si no se verifica la propiedad del slot, no se elimina availability:
+            // así se evita liberar accidentalmente un bloque que podría ser ajeno.
           });
           message("technicianMsg", "Solicitud cancelada y bloque liberado si tenía reserva.");
           await loadAdmin();
