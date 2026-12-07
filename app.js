@@ -692,20 +692,35 @@ async function loadAdmin() {
       select.append(option);
     });
     select.value = b.assignedTechnicianId || "";
+    select.disabled = b.status === "Cancelada";
     select.onchange = async () => {
       const tech = techniciansCache.find(t => t.id === select.value);
+      select.disabled = true;
       try {
-        const assignmentChanges = {
-          assignedTechnicianId: tech ? tech.id : "",
-          assignedTechnicianName: tech ? tech.name : ""
-        };
-        if (tech && !b.operationalStatus) assignmentChanges.operationalStatus = "Asignado";
-        await updateDoc(doc(db, "bookings", d.id), assignmentChanges);
+        await runTransaction(db, async transaction => {
+          const bookingRef = doc(db, "bookings", d.id);
+          const bookingSnap = await transaction.get(bookingRef);
+          if (!bookingSnap.exists()) throw new Error("La solicitud ya no existe.");
+          const latest = bookingSnap.data();
+          if (latest.status === "Cancelada") {
+            throw new Error("No se puede asignar un técnico a una solicitud cancelada.");
+          }
+          if (tech && !tech.active) {
+            throw new Error("El técnico seleccionado está inactivo.");
+          }
+          const assignmentChanges = {
+            assignedTechnicianId: tech ? tech.id : "",
+            assignedTechnicianName: tech ? tech.name : ""
+          };
+          if (tech && !latest.operationalStatus) assignmentChanges.operationalStatus = "Asignado";
+          transaction.update(bookingRef, assignmentChanges);
+        });
         message("technicianMsg", tech ? "Trabajo asignado a " + tech.name + "." : "Asignación quitada.");
         await loadAdmin();
       } catch (e) {
         message("technicianMsg", "No se pudo guardar la asignación: " + e.message);
         select.value = b.assignedTechnicianId || "";
+        select.disabled = b.status === "Cancelada";
       }
     };
     assignedLabel.append(select);
