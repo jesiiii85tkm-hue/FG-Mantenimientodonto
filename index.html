@@ -102,10 +102,20 @@
         <label>Ubicación de Google Maps
           <input id="mapsLink" type="url" placeholder="Pegá el enlace de ubicación">
         </label>
+        <div id="punctualSchedule">
+          <label>Elegí el día<input id="bookingDate" type="date"></label>
+          <p class="muted small">Horarios disponibles para trabajos puntuales (bloques de 3 horas).</p>
+          <div id="availableSlots" class="slot-grid"><p class="muted">Elegí una fecha para consultar los horarios.</p></div>
+        </div>
+        <div id="programmedSchedule" class="hidden">
+          <label>Fecha solicitada<input id="requestedDate" type="date"></label>
+          <label>Horario solicitado<input id="requestedTime" type="time" min="08:00" max="18:00"></label>
+          <small class="muted">La fecha y hora quedan sujetas a confirmación de FG.</small>
+        </div>
         <label>Detalles del pedido<textarea id="details" rows="3" placeholder="Contanos brevemente qué necesitás"></textarea></label>
         <button id="bookBtn">Enviar solicitud de turno</button>
         <p id="bookingMsg" class="msg"></p>
-        <small class="muted">Si no hay horarios disponibles, igualmente podés enviar tu solicitud. FG coordinará el turno y la asignación del técnico.</small>
+        <small class="muted">Si no hay bloques libres, podés enviar la solicitud para que FG coordine una alternativa. El horario no queda reservado hasta que haya disponibilidad.</small>
       </div>
     </section>
 
