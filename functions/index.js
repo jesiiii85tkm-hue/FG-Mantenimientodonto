@@ -332,11 +332,12 @@ exports.confirmProgrammedBooking = onCall(async request => {
     }
 
     const legacyQuery = db.collection("bookings")
-      .where("scheduleType", "==", "Programado")
-      .where("confirmedDate", "==", confirmedDate)
-      .where("confirmedTime", "==", confirmedTime);
+      .where("confirmedDate", "==", confirmedDate);
     const legacySnap = await transaction.get(legacyQuery);
-    if (legacySnap.docs.some(item => item.id !== bookingId && item.data().status !== "Cancelada")) {
+    if (legacySnap.docs.some(item => item.id !== bookingId
+      && item.data().scheduleType === "Programado"
+      && item.data().confirmedTime === confirmedTime
+      && item.data().status !== "Cancelada")) {
       throw new HttpsError("already-exists", "Ya existe otro trabajo programado confirmado para esa fecha y hora.");
     }
 
