@@ -39,8 +39,8 @@ La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No de
 - `firestore.rules` es el archivo configurado en `firebase.json`.
 - Los tests de reglas leen ese mismo archivo.
 - Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
-- Las Cloud Functions usan Admin SDK y validan autenticación, servicio, duración (15–600 minutos en múltiplos de 15), horario (inicio 08:00–17:45, final máximo 18:00), cierres y superposición de intervalos antes de confirmar. Los bloqueos de todos los tramos se escriben en una sola transacción.
-- La suite aprobada incluye 12 pruebas de interfaz, 11 pruebas de reglas y 32 pruebas de integración de funciones (55 en total, 0 fallos).
+- Las Cloud Functions usan Admin SDK y validan autenticación, servicio, duración (15–600 minutos en múltiplos de 15), horario (inicio 08:00–17:45, final máximo 18:00), cierres y superposición de intervalos antes de confirmar. Los bloqueos de todos los tramos se escriben en una sola transacción. La reserva puntual consulta esos locks y la confirmación programada consulta slots y availability de los bloques puntuales afectados, para impedir cruces en ambos sentidos y serializar operaciones concurrentes.
+- La suite aprobada incluye 12 pruebas de interfaz, 11 pruebas de reglas y 35 pruebas de integración de funciones (58 en total, 0 fallos).
 
 ## Activación futura
 
