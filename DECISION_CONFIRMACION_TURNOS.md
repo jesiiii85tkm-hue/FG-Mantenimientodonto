@@ -44,11 +44,10 @@ Estas operaciones administrativas deben volver a comprobarse en una prueba visua
 ## Pruebas automatizadas
 
 La última ejecución completa aprobó:
+- 5 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
 - 25 pruebas de integración de Cloud Functions.
-- 36 pruebas en total, 0 fallos.
-
-Se incorporó una nueva suite de contrato de interfaz que valida IDs, pestañas, funciones callable y rutas de lectura privadas. Su primera ejecución está pendiente de CI.
+- 41 pruebas en total, 0 fallos.
 
 ## Despliegue
 
