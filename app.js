@@ -1,7 +1,7 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, runTransaction, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, runTransaction, query, where, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
 const firebaseConfig = {
@@ -856,6 +856,16 @@ async function loadAdmin() {
             const latest = latestSnap.data();
             if (latest.status === "Cancelada" || latest.scheduleType !== "Programado") {
               throw new Error("La solicitud ya no se puede coordinar.");
+            }
+            const sameTimeQuery = query(
+              collection(db, "bookings"),
+              where("confirmedDate", "==", confirmedDate),
+              where("confirmedTime", "==", confirmedTime)
+            );
+            const sameTimeSnap = await transaction.get(sameTimeQuery);
+            const conflict = sameTimeSnap.docs.find(item => item.id !== d.id && item.data().status !== "Cancelada");
+            if (conflict) {
+              throw new Error("Ya existe otro trabajo programado confirmado para esa fecha y hora. Elegí otro horario.");
             }
             transaction.update(bookingRef, {
               confirmedDate,
