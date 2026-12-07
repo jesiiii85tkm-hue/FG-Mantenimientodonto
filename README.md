@@ -1,1 +1,70 @@
-# FG-Mantenimientodonto
+# FG Mantenimientos — aplicación de servicios odontológicos
+
+Aplicación web para que consultorios odontológicos consulten el catálogo de FG Mantenimientos y envíen solicitudes de servicio. Incluye un panel privado para que FG gestione solicitudes, agenda global, técnicos y catálogo.
+
+## Funciones incluidas
+
+### Área del cliente
+- Registro e inicio de sesión con correo y contraseña.
+- Catálogo de servicios, modalidades y precios.
+- Solicitud de turnos puntuales en bloques globales de 3 horas.
+- Solicitud de trabajos programados con fecha y hora preferidas, sujetas a confirmación de FG.
+- Solicitudes de coordinación cuando no se elige un bloque libre.
+- Pestaña “Mis solicitudes” con seguimiento del estado.
+- El cliente no ve ni elige técnicos.
+
+### Administración FG
+- Gestión del catálogo, precios y fotografías.
+- Gestión de técnicos y asignación interna de trabajos.
+- Agenda global de siete días, todos los días de la semana.
+- Bloqueos por fecha completa o por bloque horario.
+- Confirmación y reprogramación de trabajos programados.
+- Reprogramación y cancelación de reservas puntuales.
+- Estados operativos separados del estado de solicitud.
+
+## Agenda
+- Zona horaria: Buenos Aires.
+- Disponibilidad ordinaria: 08:00 a 18:00.
+- Bloques puntuales: 08:00–11:00, 11:00–14:00 y 14:00–17:00.
+- El tramo 17:00–18:00 queda como margen.
+- Instalación, desinstalación, modificación y mudanza se configuran como trabajos programados.
+- Los trabajos programados no ocupan agenda hasta que FG confirma fecha y hora.
+- La agenda es global; el técnico se asigna internamente.
+
+## Arquitectura y seguridad
+- Firebase Authentication gestiona el acceso.
+- Cloud Functions valida servicios, precios, fechas, horarios y disponibilidad.
+- Las reservas puntuales se crean mediante transacciones del servidor.
+- Las funciones de disponibilidad y seguimiento devuelven únicamente campos permitidos.
+- Los clientes no leen directamente las colecciones internas de reservas, agenda, técnicos ni bloqueos.
+- Las reglas configuradas en `firebase.json` apuntan a `firestore.rules`.
+- La cuenta administradora se habilita creando manualmente un documento en `admins` cuyo ID sea el UID autorizado. Las reglas impiden crear o modificar ese documento desde el cliente.
+
+## Pruebas
+Ejecutar en un entorno local:
+
+```bash
+npm install
+npm install --prefix functions
+npm run test:all
+```
+
+La suite usa Firebase Emulator Suite y contiene:
+- 5 pruebas de contrato de interfaz.
+- 11 pruebas de reglas de Firestore.
+- 25 pruebas de integración de Cloud Functions.
+
+Última ejecución aprobada: 41 pruebas, 0 fallos. Verificar siempre el último resultado de GitHub Actions antes de publicar.
+
+Auditoría de consistencia de agenda en emulador:
+
+```bash
+npm run audit:availability
+```
+
+La auditoría es de solo lectura y no debe apuntarse a Firebase real sin procedimiento y autorización específicos.
+
+## Estado de publicación
+El desarrollo está en la rama `fix/formulario-reservas`. No se fusionó con `main`, no se publicaron páginas y no se desplegaron reglas ni funciones en Firebase.
+
+Antes de operar con clientes reales todavía debe realizarse una prueba visual de punta a punta en un proyecto de prueba, verificar la configuración de Firebase de destino y autorizar expresamente el despliegue.
