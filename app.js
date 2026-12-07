@@ -586,6 +586,15 @@ $("addException").onclick = async () => {
       const exceptionRef = doc(db, "scheduleExceptions", date + "_" + block);
       const existingException = await transaction.get(exceptionRef);
       if (existingException.exists()) throw new Error("Ese bloqueo ya existe.");
+      const coveringExceptionRefs = block === "ALL"
+        ? ids.map(id => doc(db, "scheduleExceptions", id))
+        : [doc(db, "scheduleExceptions", date + "_ALL")];
+      const coveringExceptionSnaps = await Promise.all(
+        coveringExceptionRefs.map(ref => transaction.get(ref))
+      );
+      if (coveringExceptionSnaps.some(snap => snap.exists())) {
+        throw new Error("Ya existe otro bloqueo que cubre ese horario.");
+      }
       const slotRefs = ids.map(id => doc(db, "slots", id));
       const availabilityRefs = ids.map(id => doc(db, "availability", id));
       const slotSnaps = [];
