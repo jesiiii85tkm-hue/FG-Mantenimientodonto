@@ -217,9 +217,10 @@ exports.createBookingRequest = onCall(async request => {
     if (!validDate(requestedDate) || requestedDate < todayInBuenosAires()) {
       throw new HttpsError("invalid-argument", "La fecha solicitada debe ser válida y no puede estar en el pasado.");
     }
-    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime)
-      || requestedTime < "08:00" || requestedTime > "18:00") {
-      throw new HttpsError("invalid-argument", "La hora solicitada debe estar entre las 08:00 y las 18:00.");
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(requestedTime)
+      || requestedTime < "08:00" || requestedTime > "17:45"
+      || Number(requestedTime.slice(3)) % 15 !== 0) {
+      throw new HttpsError("invalid-argument", "La hora solicitada debe estar entre las 08:00 y las 17:45, en intervalos de 15 minutos.");
     }
     if (requestedDate === todayInBuenosAires()) {
       const now = new Intl.DateTimeFormat("en-GB", {
