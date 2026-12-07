@@ -1,6 +1,6 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, runTransaction, query, where, orderBy, serverTimestamp, connectFirestoreEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { getFunctions, httpsCallable, connectFunctionsEmulator } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
@@ -104,6 +104,23 @@ $("login").onclick = async () => {
 };
 
 $("logout").onclick = () => signOut(auth);
+
+$("resetPassword").onclick = async () => {
+  const email = $("email").value.trim();
+  if (!email) {
+    message("authMsg", "Ingresá tu correo electrónico para recibir el enlace de recuperación.");
+    $("email").focus();
+    return;
+  }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    message("authMsg", "Si ese correo tiene una cuenta, vas a recibir un enlace para recuperar la contraseña.");
+  } catch (e) {
+    message("authMsg", e.code === "auth/invalid-email"
+      ? "Ingresá un correo electrónico válido."
+      : "No se pudo enviar el enlace. Revisá el correo e intentá nuevamente.");
+  }
+};
 
 function friendly(e) {
   return e.code === "auth/weak-password"
