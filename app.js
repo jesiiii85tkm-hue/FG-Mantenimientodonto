@@ -46,6 +46,7 @@ function showTab(name) {
     b.classList.toggle("active", b.dataset.tab === name)
   );
   if (name === "admin") loadAdmin();
+  if (name === "myRequests") loadMyRequests();
 }
 
 document.querySelectorAll(".tab").forEach(b =>
@@ -103,6 +104,85 @@ onAuthStateChanged(auth, async user => {
     await loadServices();
   }
 });
+
+// VISTA DEL CLIENTE: consulta únicamente sus propias solicitudes.
+// No se muestran nombres de técnicos ni estados internos de asignación.
+function customerBookingStatus(booking) {
+  if (booking.status === "Cancelada" || booking.requestState === "Cancelada" || booking.operationalStatus === "Cancelado") {
+    return "Solicitud cancelada";
+  }
+  if (booking.operationalStatus === "Finalizado") return "Trabajo finalizado";
+  if (booking.operationalStatus === "En curso") return "Trabajo en curso";
+  if (booking.requestState === "Pendiente de confirmación") return "Esperando confirmación de fecha y horario";
+  if (booking.requestState === "Pendiente de coordinación") return "FG se comunicará para coordinar una fecha";
+  if (booking.requestState === "Confirmada") return "Turno confirmado";
+  return "Solicitud recibida · FG la está revisando";
+}
+
+async function loadMyRequests() {
+  const area = $("myRequestsList");
+  if (!currentUser) {
+    area.textContent = "Iniciá sesión para consultar tus solicitudes.";
+    return;
+  }
+  area.textContent = "Cargando tus solicitudes…";
+  try {
+    const snap = await getDocs(query(
+      collection(db, "bookings"),
+      where("userId", "==", currentUser.uid)
+    ));
+    const bookings = snap.docs
+      .map(item => ({ id: item.id, ...item.data() }))
+      .sort((a, b) => {
+        const dateA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+        const dateB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+        return dateB - dateA;
+      });
+
+    area.innerHTML = "";
+    if (!bookings.length) {
+      area.textContent = "Todavía no tenés solicitudes. Cuando envíes un pedido, vas a poder seguirlo desde acá.";
+      return;
+    }
+
+    bookings.forEach(booking => {
+      const card = document.createElement("article");
+      card.className = "booking";
+
+      const title = document.createElement("strong");
+      title.textContent = booking.serviceName || "Servicio técnico";
+
+      const price = document.createElement("p");
+      price.className = "muted";
+      price.textContent = "Precio informado: " + money(booking.price);
+
+      const status = document.createElement("p");
+      status.className = "status";
+      status.textContent = customerBookingStatus(booking);
+
+      const date = document.createElement("p");
+      date.className = "muted small";
+      if (booking.confirmedDate && booking.confirmedTime) {
+        date.textContent = "Fecha confirmada: " + booking.confirmedDate + " · " + booking.confirmedTime;
+      } else if (booking.requestedDate && booking.requestedTime) {
+        date.textContent = "Fecha solicitada: " + booking.requestedDate + " · " + booking.requestedTime + " (a confirmar)";
+      } else if (booking.date && booking.startTime && booking.endTime) {
+        date.textContent = "Turno reservado: " + booking.date + " · " + booking.startTime + " a " + booking.endTime;
+      } else {
+        date.textContent = "Fecha y horario: a coordinar con FG";
+      }
+
+      const clinic = document.createElement("p");
+      clinic.className = "muted small";
+      clinic.textContent = "Consultorio: " + (booking.clinicName || "No informado");
+
+      card.append(title, price, status, date, clinic);
+      area.append(card);
+    });
+  } catch (error) {
+    area.textContent = "No se pudieron cargar tus solicitudes. Intentá nuevamente en unos instantes.";
+  }
+}
 
 async function loadServices() {
   const snap = await getDocs(
