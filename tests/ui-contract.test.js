@@ -104,8 +104,8 @@ test("la agenda impide crear bloqueos de FG sobre trabajos programados", () => {
 });
 
 test("la confirmación programada bloquea el intervalo completo en tramos de 15 minutos", () => {
-  assert.match(fn, /function programmedInterval/);
-  assert.match(fn, /durationMinutes/);
-  assert.match(fn, /intervalo se superpone/);
-  assert.match(fn, /confirmedEndTime/);
+  assert.match(functions, /function programmedInterval/);
+  assert.match(functions, /durationMinutes/);
+  assert.match(functions, /intervalo se superpone/);
+  assert.match(functions, /confirmedEndTime/);
 });
