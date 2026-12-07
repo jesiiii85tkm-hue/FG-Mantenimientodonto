@@ -65,6 +65,7 @@
     <nav class="tabs" aria-label="Secciones de la aplicación">
       <button class="tab active" data-tab="catalog">Catálogo</button>
       <button class="tab" data-tab="booking">Reservar</button>
+      <button class="tab" data-tab="myRequests">Mis solicitudes</button>
       <button id="adminTab" class="tab hidden" data-tab="admin">Administración</button>
     </nav>
 
@@ -116,6 +117,13 @@
         <button id="bookBtn">Enviar solicitud de turno</button>
         <p id="bookingMsg" class="msg"></p>
         <small class="muted">Si no hay bloques libres, podés enviar la solicitud para que FG coordine una alternativa. El horario no queda reservado hasta que haya disponibilidad.</small>
+      </div>
+    </section>
+
+    <section id="myRequests" class="tabpane hidden">
+      <div class="section-heading"><div><span class="eyebrow">SEGUIMIENTO</span><h2>Mis solicitudes</h2></div><p class="muted">Consultá el estado de tus pedidos y turnos.</p></div>
+      <div class="panel">
+        <div id="myRequestsList" aria-live="polite">Cargando tus solicitudes…</div>
       </div>
     </section>
 
