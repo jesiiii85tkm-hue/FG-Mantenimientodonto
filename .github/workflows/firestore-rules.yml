@@ -11,6 +11,11 @@ on:
       - 'tests/**'
       - 'functions/**'
       - 'app.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'playwright.config.js'
       - 'firestore.rules'
       - 'scripts/**'
       - '.github/workflows/firestore-rules.yml'
@@ -68,3 +73,9 @@ jobs:
 
       - name: Ejecutar pruebas de reglas e integración
         run: npm run test:all
+
+      - name: Instalar Chromium para pruebas de navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas de navegador con Firebase Emulator
+        run: npm run test:e2e
