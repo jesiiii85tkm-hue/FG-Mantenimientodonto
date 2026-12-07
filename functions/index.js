@@ -66,11 +66,15 @@ exports.reservePunctualSlot = onCall(async request => {
   const slotId = date + "_" + start.replace(":", "");
   const slotRef = db.collection("slots").doc(slotId);
   const availabilityRef = db.collection("availability").doc(slotId);
+  const dayExceptionRef = db.collection("scheduleExceptions").doc(date + "_ALL");
+  const blockExceptionRef = db.collection("scheduleExceptions").doc(slotId);
 
   await db.runTransaction(async transaction => {
     const serviceSnap = await transaction.get(serviceRef);
     const slotSnap = await transaction.get(slotRef);
     const availabilitySnap = await transaction.get(availabilityRef);
+    const dayExceptionSnap = await transaction.get(dayExceptionRef);
+    const blockExceptionSnap = await transaction.get(blockExceptionRef);
 
     if (!serviceSnap.exists || serviceSnap.data().active === false) {
       throw new HttpsError("not-found", "El servicio ya no está disponible.");
@@ -78,6 +82,9 @@ exports.reservePunctualSlot = onCall(async request => {
     const service = serviceSnap.data();
     if ((service.scheduleType || "Puntual") !== "Puntual") {
       throw new HttpsError("failed-precondition", "Este trabajo requiere coordinación de fecha.");
+    }
+    if (dayExceptionSnap.exists || blockExceptionSnap.exists) {
+      throw new HttpsError("failed-precondition", "Ese horario está bloqueado por FG. Elegí otro bloque.");
     }
     if (slotSnap.exists || availabilitySnap.exists) {
       throw new HttpsError("already-exists", "Ese horario acaba de ser ocupado. Elegí otro bloque.");
