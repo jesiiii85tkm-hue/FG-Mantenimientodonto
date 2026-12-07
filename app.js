@@ -679,11 +679,21 @@ async function loadAdmin() {
               slotSnap = await transaction.get(slotRef);
               availabilitySnap = await transaction.get(availabilityRef);
             }
+            let programmedLockRef = null;
+            let programmedLockSnap = null;
+            if (latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime) {
+              const lockId = latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "");
+              programmedLockRef = doc(db, "programmedLocks", lockId);
+              programmedLockSnap = await transaction.get(programmedLockRef);
+            }
             transaction.update(bookingRef, {
               status: "Cancelada",
               operationalStatus: "Cancelado",
               requestState: "Cancelada"
             });
+            if (programmedLockSnap?.exists() && programmedLockSnap.data().bookingId === d.id) {
+              transaction.delete(programmedLockRef);
+            }
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
@@ -935,18 +945,46 @@ async function loadAdmin() {
                 (latest.confirmedTime || "") !== (b.confirmedTime || "")) {
               throw new Error("Otro administrador modificó esta coordinación. Actualizá el panel antes de continuar.");
             }
+            const lockId = confirmedDate + "_" + confirmedTime.replace(":", "");
+            const newLockRef = doc(db, "programmedLocks", lockId);
+            const oldLockId = latest.confirmedDate && latest.confirmedTime
+              ? latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "")
+              : "";
+            const oldLockRef = oldLockId ? doc(db, "programmedLocks", oldLockId) : null;
+            const newLockSnap = await transaction.get(newLockRef);
+            const oldLockSnap = oldLockRef && oldLockId !== lockId
+              ? await transaction.get(oldLockRef)
+              : null;
+
+            // Consulta de compatibilidad: detecta coordinaciones antiguas creadas antes
+            // de incorporar los locks deterministas.
             const sameDateQuery = query(
               collection(db, "bookings"),
               where("confirmedDate", "==", confirmedDate)
             );
             const sameDateSnap = await transaction.get(sameDateQuery);
-            const conflict = sameDateSnap.docs.find(item =>
+            const legacyConflict = sameDateSnap.docs.find(item =>
               item.id !== d.id &&
               item.data().status !== "Cancelada" &&
               item.data().confirmedTime === confirmedTime
             );
-            if (conflict) {
+            if (legacyConflict) {
               throw new Error("Ya existe otro trabajo programado confirmado para esa fecha y hora. Elegí otro horario.");
+            }
+            if (newLockSnap.exists() && newLockSnap.data().bookingId !== d.id) {
+              throw new Error("Ese horario acaba de ser reservado por otro trabajo. Elegí otro.");
+            }
+
+            // El lock determinista hace que dos confirmaciones concurrentes para
+            // la misma fecha/hora entren en conflicto sobre el mismo documento.
+            transaction.set(newLockRef, {
+              bookingId: d.id,
+              date: confirmedDate,
+              time: confirmedTime,
+              updatedAt: serverTimestamp()
+            });
+            if (oldLockSnap?.exists() && oldLockSnap.data().bookingId === d.id) {
+              transaction.delete(oldLockRef);
             }
             transaction.update(bookingRef, {
               confirmedDate,
