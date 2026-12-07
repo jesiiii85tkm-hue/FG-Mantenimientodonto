@@ -892,7 +892,7 @@ async function loadAdmin() {
     schedule.className = "muted small";
     if (b.scheduleType === "Programado") {
       schedule.textContent = "Trabajo programado · Fecha solicitada: " + (b.requestedDate || "Sin indicar") + " · Hora solicitada: " + (b.requestedTime || "Sin indicar")
-        + (b.confirmedDate && b.confirmedTime ? " · CONFIRMADO: " + b.confirmedDate + " de " + b.confirmedTime + " a " + (b.confirmedEndTime || "fin pendiente") + " (" + (b.durationMinutes || "duración pendiente") + " min) : "");
+        + (b.confirmedDate && b.confirmedTime ? " · CONFIRMADO: " + b.confirmedDate + " de " + b.confirmedTime + " a " + (b.confirmedEndTime || "fin pendiente") + " (" + (b.durationMinutes || "duración pendiente") + " min)" : "");
     } else if (b.date) {
       schedule.textContent = "Trabajo puntual · " + b.date + " · " + (b.startTime || "") + " a " + (b.endTime || "");
     } else {
