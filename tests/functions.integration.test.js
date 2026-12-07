@@ -29,7 +29,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  const collections = ['services', 'bookings', 'slots', 'availability', 'scheduleExceptions'];
+  const collections = ['services', 'bookings', 'slots', 'availability', 'scheduleExceptions', 'programmedLocks'];
   for (const name of collections) {
     const snap = await db.collection(name).get();
     const batch = db.batch();
@@ -246,4 +246,103 @@ test('cliente recibe solo los campos públicos de sus solicitudes, nunca datos d
 test('consulta de solicitudes requiere autenticación', async () => {
   const { getMyBookings } = await import('../functions/index.js');
   await assert.rejects(call(getMyBookings, {}, null), /Iniciá sesión/);
+});
+
+
+test('solo administración puede confirmar una solicitud programada', async () => {
+  const { confirmProgrammedBooking } = await import('../functions/index.js');
+  const adminAuth = { uid: 'admin-1', token: { email: 'admin@example.test' } };
+  await db.collection('admins').doc(adminAuth.uid).set({ active: true });
+  await db.collection('bookings').doc('scheduled-1').set({
+    userId: 'client-1',
+    scheduleType: 'Programado',
+    status: 'Pendiente',
+    requestState: 'Pendiente de confirmación',
+    operationalStatus: 'Pendiente'
+  });
+
+  const result = await call(confirmProgrammedBooking, {
+    bookingId: 'scheduled-1',
+    confirmedDate: futureDate,
+    confirmedTime: '10:30'
+  }, adminAuth);
+
+  assert.equal(result.requestState, 'Confirmada');
+  const booking = (await db.collection('bookings').doc('scheduled-1').get()).data();
+  assert.equal(booking.confirmedDate, futureDate);
+  assert.equal(booking.confirmedTime, '10:30');
+  assert.equal(booking.requestState, 'Confirmada');
+  const lock = await db.collection('programmedLocks').doc(futureDate + '_1030').get();
+  assert.equal(lock.exists, true);
+  assert.equal(lock.data().bookingId, 'scheduled-1');
+});
+
+test('usuario sin rol administrativo no puede confirmar trabajos programados', async () => {
+  const { confirmProgrammedBooking } = await import('../functions/index.js');
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'scheduled-1',
+    confirmedDate: futureDate,
+    confirmedTime: '10:30'
+  }), /Solo administración/);
+});
+
+test('confirmación programada rechaza horas con formato inválido', async () => {
+  const { confirmProgrammedBooking } = await import('../functions/index.js');
+  const adminAuth = { uid: 'admin-1', token: { email: 'admin@example.test' } };
+  await db.collection('admins').doc(adminAuth.uid).set({ active: true });
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'scheduled-1',
+    confirmedDate: futureDate,
+    confirmedTime: '9:00'
+  }, adminAuth), /hora acordada/);
+});
+
+test('dos trabajos programados no pueden confirmar el mismo horario', async () => {
+  const { confirmProgrammedBooking } = await import('../functions/index.js');
+  const adminAuth = { uid: 'admin-1', token: { email: 'admin@example.test' } };
+  await db.collection('admins').doc(adminAuth.uid).set({ active: true });
+  await db.collection('bookings').doc('scheduled-existing').set({
+    userId: 'client-1', scheduleType: 'Programado', status: 'Pendiente',
+    confirmedDate: futureDate, confirmedTime: '10:30'
+  });
+  await db.collection('programmedLocks').doc(futureDate + '_1030').set({
+    bookingId: 'scheduled-existing', date: futureDate, time: '10:30'
+  });
+  await db.collection('bookings').doc('scheduled-new').set({
+    userId: 'client-2', scheduleType: 'Programado', status: 'Pendiente',
+    requestState: 'Pendiente de confirmación'
+  });
+
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'scheduled-new',
+    confirmedDate: futureDate,
+    confirmedTime: '10:30'
+  }, adminAuth), /horario ya está reservado/);
+  assert.equal((await db.collection('programmedLocks').get()).size, 1);
+});
+
+test('reprogramar mueve el bloqueo y libera el horario anterior', async () => {
+  const { confirmProgrammedBooking } = await import('../functions/index.js');
+  const adminAuth = { uid: 'admin-1', token: { email: 'admin@example.test' } };
+  const oldDate = '2099-06-16';
+  await db.collection('admins').doc(adminAuth.uid).set({ active: true });
+  await db.collection('bookings').doc('scheduled-move').set({
+    userId: 'client-1', scheduleType: 'Programado', status: 'Pendiente',
+    confirmedDate: oldDate, confirmedTime: '11:00',
+    requestState: 'Confirmada', operationalStatus: 'Confirmado'
+  });
+  await db.collection('programmedLocks').doc(oldDate + '_1100').set({
+    bookingId: 'scheduled-move', date: oldDate, time: '11:00'
+  });
+
+  await call(confirmProgrammedBooking, {
+    bookingId: 'scheduled-move',
+    confirmedDate: futureDate,
+    confirmedTime: '10:30'
+  }, adminAuth);
+
+  assert.equal((await db.collection('programmedLocks').doc(oldDate + '_1100').get()).exists, false);
+  const newLock = await db.collection('programmedLocks').doc(futureDate + '_1030').get();
+  assert.equal(newLock.exists, true);
+  assert.equal(newLock.data().bookingId, 'scheduled-move');
 });
