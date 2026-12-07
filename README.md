@@ -14,7 +14,7 @@ Aplicación web para que consultorios odontológicos consulten el catálogo de F
 - El cliente no ve ni elige técnicos.
 
 ### Administración FG
-- Gestión del catálogo, precios y fotografías.
+- Gestión del catálogo, precios y fotografías, con edición de precios desde administración.
 - Gestión de técnicos y asignación interna de trabajos.
 - Agenda global de siete días, todos los días de la semana.
 - Bloqueos por fecha completa o por bloque horario, con verificación de reservas puntuales y trabajos programados actuales o heredados.
@@ -51,11 +51,11 @@ npm run test:all
 ```
 
 La suite usa Firebase Emulator Suite y contiene:
-- 15 pruebas de contrato de interfaz.
+- 16 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
-- 36 pruebas de integración de Cloud Functions.
+- 37 pruebas de integración de Cloud Functions.
 
-Última ejecución aprobada: 62 pruebas, 0 fallos (15 de interfaz, 11 de reglas y 36 de funciones). [Ver ejecución aprobada en GitHub Actions](https://github.com/jesiiii85tkm-hue/FG-Mantenimientodonto/actions/runs/47889094258).
+Última ejecución aprobada: 64 pruebas, 0 fallos (15 de interfaz, 11 de reglas y 37 de funciones). [Ver ejecución aprobada en GitHub Actions](https://github.com/jesiiii85tkm-hue/FG-Mantenimientodonto/actions/runs/47889946358).
 
 Auditoría de consistencia de agenda en emulador:
 
