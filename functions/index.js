@@ -294,6 +294,25 @@ exports.getPunctualAvailability = onCall(async request => {
 
 // La confirmación de trabajos programados se realiza en servidor para que
 // ninguna versión antigua del navegador pueda omitir el bloqueo horario.
+function programmedInterval(date, time, durationMinutes) {
+  const [hour, minute] = time.split(":").map(Number);
+  const startMinute = hour * 60 + minute;
+  const endMinute = startMinute + durationMinutes;
+  if (startMinute < 480 || startMinute >= 1080 || startMinute % 15 !== 0
+    || durationMinutes < 15 || durationMinutes > 600 || durationMinutes % 15 !== 0
+    || endMinute > 1080) {
+    throw new HttpsError("invalid-argument", "La duración debe estar configurada en bloques de 15 minutos y el trabajo debe finalizar antes de las 18:00.");
+  }
+  const ids = [];
+  for (let minuteOfDay = startMinute; minuteOfDay < endMinute; minuteOfDay += 15) {
+    const hh = String(Math.floor(minuteOfDay / 60)).padStart(2, "0");
+    const mm = String(minuteOfDay % 60).padStart(2, "0");
+    ids.push(date + "_" + hh + mm);
+  }
+  const endTime = String(Math.floor(endMinute / 60)).padStart(2, "0") + ":" + String(endMinute % 60).padStart(2, "0");
+  return { ids, endTime, startMinute, endMinute };
+}
+
 exports.confirmProgrammedBooking = onCall(async request => {
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Iniciá sesión para coordinar trabajos.");
@@ -309,23 +328,14 @@ exports.confirmProgrammedBooking = onCall(async request => {
   if (!validDate(confirmedDate) || confirmedDate < todayInBuenosAires()) {
     throw new HttpsError("invalid-argument", "La fecha acordada debe ser válida y no puede estar en el pasado.");
   }
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(confirmedTime)
-    || confirmedTime < "08:00" || confirmedTime > "18:00") {
-    throw new HttpsError("invalid-argument", "La hora acordada debe estar entre las 08:00 y las 18:00.");
+  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(confirmedTime)) {
+    throw new HttpsError("invalid-argument", "La hora acordada no tiene un formato válido.");
   }
-  if (confirmedDate === todayInBuenosAires()) {
-    const now = new Intl.DateTimeFormat("en-GB", {
-      timeZone: "America/Argentina/Buenos_Aires",
-      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
-    }).format(new Date());
-    if (confirmedTime <= now) {
-      throw new HttpsError("invalid-argument", "Elegí una hora posterior a la actual de Buenos Aires.");
-    }
+  if (confirmedDate === todayInBuenosAires() && confirmedTime <= timeInBuenosAires()) {
+    throw new HttpsError("invalid-argument", "Elegí una hora posterior a la hora actual de Buenos Aires.");
   }
 
   const bookingRef = db.collection("bookings").doc(bookingId);
-  const lockId = confirmedDate + "_" + confirmedTime.replace(":", "");
-  const newLockRef = db.collection("programmedLocks").doc(lockId);
   await db.runTransaction(async transaction => {
     const bookingSnap = await transaction.get(bookingRef);
     if (!bookingSnap.exists) throw new HttpsError("not-found", "La solicitud ya no existe.");
@@ -334,42 +344,102 @@ exports.confirmProgrammedBooking = onCall(async request => {
       throw new HttpsError("failed-precondition", "La solicitud ya no se puede coordinar.");
     }
 
-    const oldLockId = booking.confirmedDate && booking.confirmedTime
+    const serviceRef = db.collection("services").doc(booking.serviceId || "");
+    const serviceSnap = await transaction.get(serviceRef);
+    if (!serviceSnap.exists || serviceSnap.data().active === false) {
+      throw new HttpsError("failed-precondition", "El servicio no existe o está inactivo.");
+    }
+    const durationMinutes = Number(booking.durationMinutes || serviceSnap.data().durationMinutes);
+    if (!Number.isInteger(durationMinutes)) {
+      throw new HttpsError("failed-precondition", "Configurá la duración del servicio en administración antes de confirmar el turno.");
+    }
+    const nextInterval = programmedInterval(confirmedDate, confirmedTime, durationMinutes);
+    const nextIds = nextInterval.ids;
+    const oldDuration = Number(booking.durationMinutes) || 15;
+    const oldIds = booking.confirmedDate && booking.confirmedTime
+      ? programmedInterval(booking.confirmedDate, booking.confirmedTime, oldDuration).ids
+      : [];
+    const oldSet = new Set(oldIds);
+    const nextSet = new Set(nextIds);
+    const allIds = [...new Set([...nextIds, ...oldIds])];
+    const lockRefs = allIds.map(id => db.collection("programmedLocks").doc(id));
+    const exceptionRefs = [
+      db.collection("scheduleExceptions").doc(confirmedDate + "_ALL"),
+      db.collection("scheduleExceptions").doc(confirmedDate + "_0800"),
+      db.collection("scheduleExceptions").doc(confirmedDate + "_1100"),
+      db.collection("scheduleExceptions").doc(confirmedDate + "_1400")
+    ];
+    const [lockSnaps, exceptionSnaps, legacySnap] = await Promise.all([
+      Promise.all(lockRefs.map(ref => transaction.get(ref))),
+      Promise.all(exceptionRefs.map(ref => transaction.get(ref))),
+      transaction.get(db.collection("bookings").where("confirmedDate", "==", confirmedDate))
+    ]);
+
+    if (exceptionSnaps[0].exists) {
+      throw new HttpsError("failed-precondition", "Ese día está bloqueado por FG.");
+    }
+    const exceptionRanges = [
+      { index: 1, start: 480, end: 660 },
+      { index: 2, start: 660, end: 840 },
+      { index: 3, start: 840, end: 1020 }
+    ];
+    if (exceptionRanges.some(range => exceptionSnaps[range.index].exists
+      && nextInterval.startMinute < range.end && nextInterval.endMinute > range.start)) {
+      throw new HttpsError("failed-precondition", "El horario se superpone con un bloqueo de agenda de FG.");
+    }
+
+    const lockById = new Map(allIds.map((id, index) => [id, lockSnaps[index]]));
+    for (const id of nextIds) {
+      const snap = lockById.get(id);
+      if (snap.exists && snap.data().bookingId !== bookingId) {
+        throw new HttpsError("already-exists", "Ese intervalo se superpone con otro trabajo programado.");
+      }
+    }
+
+    for (const item of legacySnap.docs) {
+      if (item.id === bookingId || item.data().status === "Cancelada"
+        || item.data().scheduleType !== "Programado" || !item.data().confirmedTime) continue;
+      const legacyDuration = Number(item.data().durationMinutes) || 15;
+      const legacyStart = item.data().confirmedTime;
+      const legacyInterval = programmedInterval(confirmedDate, legacyStart, legacyDuration);
+      if (nextInterval.startMinute < legacyInterval.endMinute
+        && nextInterval.endMinute > legacyInterval.startMinute) {
+        throw new HttpsError("already-exists", "Ese intervalo se superpone con otro trabajo programado.");
+      }
+    }
+
+    for (const id of nextIds) {
+      const ref = db.collection("programmedLocks").doc(id);
+      transaction.set(ref, {
+        bookingId,
+        date: confirmedDate,
+        time: confirmedTime,
+        durationMinutes,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+    }
+    for (const id of oldSet) {
+      if (nextSet.has(id)) continue;
+      const snap = lockById.get(id);
+      if (snap?.exists && snap.data().bookingId === bookingId) {
+        transaction.delete(db.collection("programmedLocks").doc(id));
+      }
+    }
+
+    const oldLegacyId = booking.confirmedDate && booking.confirmedTime
       ? booking.confirmedDate + "_" + booking.confirmedTime.replace(":", "")
       : "";
-    const oldLockRef = oldLockId && oldLockId !== lockId
-      ? db.collection("programmedLocks").doc(oldLockId)
-      : null;
-    const [newLockSnap, oldLockSnap] = await Promise.all([
-      transaction.get(newLockRef),
-      oldLockRef ? transaction.get(oldLockRef) : Promise.resolve(null)
-    ]);
-    if (newLockSnap.exists && newLockSnap.data().bookingId !== bookingId) {
-      throw new HttpsError("already-exists", "Ese horario ya está reservado por otro trabajo.");
+    if (oldLegacyId && !oldSet.has(oldLegacyId)) {
+      const legacyRef = db.collection("programmedLocks").doc(oldLegacyId);
+      const legacyLock = await transaction.get(legacyRef);
+      if (legacyLock.exists && legacyLock.data().bookingId === bookingId) transaction.delete(legacyRef);
     }
 
-    const legacyQuery = db.collection("bookings")
-      .where("confirmedDate", "==", confirmedDate);
-    const legacySnap = await transaction.get(legacyQuery);
-    if (legacySnap.docs.some(item => item.id !== bookingId
-      && item.data().scheduleType === "Programado"
-      && item.data().confirmedTime === confirmedTime
-      && item.data().status !== "Cancelada")) {
-      throw new HttpsError("already-exists", "Ya existe otro trabajo programado confirmado para esa fecha y hora.");
-    }
-
-    transaction.set(newLockRef, {
-      bookingId,
-      date: confirmedDate,
-      time: confirmedTime,
-      updatedAt: FieldValue.serverTimestamp()
-    });
-    if (oldLockSnap?.exists && oldLockSnap.data().bookingId === bookingId) {
-      transaction.delete(oldLockRef);
-    }
     transaction.update(bookingRef, {
       confirmedDate,
       confirmedTime,
+      confirmedEndTime: nextInterval.endTime,
+      durationMinutes,
       requestState: "Confirmada",
       operationalStatus: booking.operationalStatus || "Confirmado",
       coordinatedAt: FieldValue.serverTimestamp()
