@@ -377,3 +377,41 @@ exports.confirmProgrammedBooking = onCall(async request => {
   });
   return { bookingId, confirmedDate, confirmedTime, requestState: "Confirmada" };
 });
+
+
+// Devuelve al cliente únicamente los campos necesarios para seguir sus pedidos.
+// Los datos internos de asignación y contacto nunca salen de esta función.
+exports.getMyBookings = onCall(async request => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Iniciá sesión para consultar tus solicitudes.");
+  }
+
+  const snapshot = await db.collection("bookings")
+    .where("userId", "==", request.auth.uid)
+    .get();
+
+  const bookings = snapshot.docs.map(item => {
+    const booking = item.data();
+    return {
+      id: item.id,
+      serviceName: booking.serviceName || "Servicio técnico",
+      price: Number(booking.price) || 0,
+      status: booking.status || "Pendiente",
+      requestState: booking.requestState || "",
+      operationalStatus: booking.operationalStatus || "",
+      requestedDate: booking.requestedDate || "",
+      requestedTime: booking.requestedTime || "",
+      confirmedDate: booking.confirmedDate || "",
+      confirmedTime: booking.confirmedTime || "",
+      date: booking.date || "",
+      startTime: booking.startTime || "",
+      endTime: booking.endTime || "",
+      clinicName: booking.clinicName || "No informado",
+      createdAtMillis: booking.createdAt && typeof booking.createdAt.toMillis === "function"
+        ? booking.createdAt.toMillis()
+        : 0
+    };
+  }).sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+
+  return { bookings };
+});
