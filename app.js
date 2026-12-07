@@ -454,6 +454,7 @@ async function loadTechnicians() {
 // PANEL DE ADMINISTRACIÓN
 async function loadAdmin() {
   if (!isAdmin) return;
+  await loadTechnicians();
 
   const snap = await getDocs(
     query(collection(db, "bookings"), orderBy("createdAt", "desc"))
@@ -482,8 +483,6 @@ async function loadAdmin() {
     const status = document.createElement("span");
     status.className = "status";
     status.textContent = `Estado: ${b.requestState || b.status}`;
-
-    el.append(title, info, status, assignment);
 
     const assignment = document.createElement("div");
     assignment.className = "assignment";
@@ -517,6 +516,18 @@ async function loadAdmin() {
     };
     assignedLabel.append(select);
     assignment.append(assignedLabel);
+    el.append(title, info, status, assignment);
+
+    const schedule = document.createElement("p");
+    schedule.className = "muted small";
+    if (b.scheduleType === "Programado") {
+      schedule.textContent = "Trabajo programado · Fecha solicitada: " + (b.requestedDate || "Sin indicar") + " · Hora solicitada: " + (b.requestedTime || "Sin indicar");
+    } else if (b.date) {
+      schedule.textContent = "Trabajo puntual · " + b.date + " · " + (b.startTime || "") + " a " + (b.endTime || "");
+    } else {
+      schedule.textContent = "Trabajo puntual · Pendiente de coordinación de fecha";
+    }
+    el.append(schedule);
 
     if (b.mapsLink) {
       const maps = document.createElement("a");
