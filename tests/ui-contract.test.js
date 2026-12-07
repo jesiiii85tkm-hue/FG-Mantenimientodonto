@@ -169,3 +169,12 @@ test("la agenda administrativa refleja los bloqueos de trabajos programados y la
   assert.match(source, /timeZone: "America\/Argentina\/Buenos_Aires"/);
   assert.match(source, /day\.setUTCDate/);
 });
+
+test("la solicitud programada valida el mismo rango y los mismos intervalos de 15 minutos que el servidor", () => {
+  assert.match(app, /requestedTime > "17:45"/);
+  assert.match(app, /requestedMinutes % 15 !== 0/);
+  assert.match(app, /entre las 08:00 y las 17:45, en intervalos de 15 minutos/);
+  assert.match(html, /id="requestedTime" type="time" min="08:00" max="17:45" step="900"/);
+  assert.match(functions, /requestedTime < "08:00" \|\| requestedTime > "17:45"/);
+  assert.match(functions, /Number\(requestedTime\.slice\(3\)\) % 15 !== 0/);
+});
