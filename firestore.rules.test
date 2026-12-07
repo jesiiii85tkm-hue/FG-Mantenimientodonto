@@ -44,24 +44,8 @@ service cloud.firestore {
       allow read: if admin()
         || (signedIn() && resource.data.userId == request.auth.uid);
 
-      // El cliente solo puede enviar solicitudes que aún no ocupan un horario.
-      // Las reservas puntuales confirmadas se crean exclusivamente desde el servidor.
-      allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'Pendiente'
-        && (
-          (
-            request.resource.data.scheduleType == 'Programado'
-            && request.resource.data.requestState == 'Pendiente de confirmación'
-            && !('slotId' in request.resource.data)
-          )
-          ||
-          (
-            request.resource.data.scheduleType == 'Puntual'
-            && request.resource.data.requestState == 'Pendiente de coordinación'
-            && !('slotId' in request.resource.data)
-          )
-        );
+      // Toda creación de reservas se realiza desde Cloud Functions con Admin SDK.
+      allow create: if false;
 
       allow update: if admin();
       allow delete: if false;
