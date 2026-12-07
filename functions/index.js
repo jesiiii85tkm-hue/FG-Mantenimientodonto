@@ -351,15 +351,22 @@ exports.confirmProgrammedBooking = onCall(async request => {
       throw new HttpsError("failed-precondition", "El servicio no existe o está inactivo.");
     }
     const durationMinutes = Number(booking.durationMinutes || serviceSnap.data().durationMinutes);
-    if (!Number.isInteger(durationMinutes)) {
-      throw new HttpsError("failed-precondition", "Configurá la duración del servicio en administración antes de confirmar el turno.");
+    if (!Number.isInteger(durationMinutes) || durationMinutes < 15
+      || durationMinutes > 600 || durationMinutes % 15 !== 0) {
+      throw new HttpsError("failed-precondition", "Configurá la duración del servicio en administración en múltiplos de 15 minutos antes de confirmar el turno.");
     }
     const nextInterval = programmedInterval(confirmedDate, confirmedTime, durationMinutes);
     const nextIds = nextInterval.ids;
     const oldDuration = Number(booking.durationMinutes) || Number(serviceSnap.data().durationMinutes) || 15;
-    const oldIds = booking.confirmedDate && booking.confirmedTime
-      ? programmedInterval(booking.confirmedDate, booking.confirmedTime, oldDuration).ids
-      : [];
+    let oldIds = [];
+    if (booking.confirmedDate && booking.confirmedTime) {
+      try {
+        oldIds = programmedInterval(booking.confirmedDate, booking.confirmedTime, oldDuration).ids;
+      } catch {
+        // Las reservas anteriores podían tener horas fuera de la nueva grilla de 15 minutos.
+        oldIds = [booking.confirmedDate + "_" + booking.confirmedTime.replace(":", "")];
+      }
+    }
     const oldSet = new Set(oldIds);
     const nextSet = new Set(nextIds);
     const allIds = [...new Set([...nextIds, ...oldIds])];
