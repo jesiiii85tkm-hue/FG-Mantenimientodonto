@@ -209,22 +209,19 @@ async function loadAvailableSlots() {
   }
   area.textContent = "Consultando disponibilidad…";
   try {
-    const [snap, dayClosure, blockClosures] = await Promise.all([
-      getDocs(query(collection(db, "availability"), where("date", "==", date))),
-      getDoc(doc(db, "scheduleExceptions", date + "_ALL")),
-      Promise.all(punctualBlocks.map(block => getDoc(doc(db, "scheduleExceptions", date + "_" + block.start.replace(":", "")))))
-    ]);
+    const result = await httpsCallable(functions, "getPunctualAvailability")({ date });
     if (requestId !== availabilityRequestId || date !== $("bookingDate").value) return;
-    const occupied = new Set(snap.docs.map(d => d.id));
     area.innerHTML = "";
-    punctualBlocks.forEach((block, index) => {
+    result.data.blocks.forEach((publicBlock, index) => {
+      const block = punctualBlocks[index];
       const id = date + "_" + block.start.replace(":", "");
-      const closed = dayClosure.exists() || blockClosures[index].exists();
-      const unavailable = occupied.has(id) || closed;
+      const closed = publicBlock.status === "closed";
+      const occupied = publicBlock.status === "occupied";
+      const unavailable = closed || occupied;
       const button = document.createElement("button");
       button.type = "button";
       button.className = unavailable ? "secondary slot-button unavailable" : "slot-button";
-      button.textContent = closed ? block.label + " · No disponible" : occupied.has(id) ? block.label + " · Ocupado" : block.label;
+      button.textContent = closed ? block.label + " · No disponible" : occupied ? block.label + " · Ocupado" : block.label;
       button.disabled = unavailable;
       button.onclick = () => {
         selectedSlot = { id, date, ...block };
