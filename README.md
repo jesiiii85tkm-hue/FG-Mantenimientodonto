@@ -50,11 +50,11 @@ npm run test:all
 ```
 
 La suite usa Firebase Emulator Suite y contiene:
-- 12 pruebas de contrato de interfaz.
+- 13 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
 - 36 pruebas de integración de Cloud Functions.
 
-Última ejecución aprobada: 59 pruebas, 0 fallos. [Ver ejecución aprobada en GitHub Actions](https://github.com/jesiiii85tkm-hue/FG-Mantenimientodonto/actions/runs/47882750170).
+Última ejecución aprobada: 60 pruebas, 0 fallos (13 de interfaz, 11 de reglas y 36 de funciones). [Ver ejecución aprobada en GitHub Actions](https://github.com/jesiiii85tkm-hue/FG-Mantenimientodonto/actions/runs/47884829636).
 
 Auditoría de consistencia de agenda en emulador:
 
