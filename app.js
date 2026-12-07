@@ -704,6 +704,112 @@ async function loadAdmin() {
     }
     el.append(schedule);
 
+    if (b.slotId && b.status !== "Cancelada" && b.operationalStatus !== "Finalizado") {
+      const reschedule = document.createElement("div");
+      reschedule.className = "assignment";
+      const dateLabel = document.createElement("label");
+      dateLabel.textContent = "Nueva fecha";
+      const dateInput = document.createElement("input");
+      dateInput.type = "date";
+      dateInput.min = todayLocal();
+      dateInput.value = b.date || todayLocal();
+      dateLabel.append(dateInput);
+      const blockLabel = document.createElement("label");
+      blockLabel.textContent = "Nuevo bloque";
+      const blockSelect = document.createElement("select");
+      punctualBlocks.forEach(block => {
+        const option = document.createElement("option");
+        option.value = block.start;
+        option.textContent = block.label;
+        blockSelect.append(option);
+      });
+      blockLabel.append(blockSelect);
+      const moveButton = document.createElement("button");
+      moveButton.type = "button";
+      moveButton.className = "secondary";
+      moveButton.textContent = "Reprogramar reserva";
+      const moveMessage = document.createElement("p");
+      moveMessage.className = "msg";
+      moveButton.onclick = async () => {
+        const newDate = dateInput.value;
+        const newStart = blockSelect.value;
+        const targetBlock = punctualBlocks.find(x => x.start === newStart);
+        if (!newDate || newDate < todayLocal() || !targetBlock) {
+          moveMessage.textContent = "Elegí una fecha válida y uno de los bloques disponibles.";
+          return;
+        }
+        const newSlotId = newDate + "_" + newStart.replace(":", "");
+        if (newSlotId === b.slotId) {
+          moveMessage.textContent = "La reserva ya está en ese bloque.";
+          return;
+        }
+        moveButton.disabled = true;
+        moveMessage.textContent = "Verificando disponibilidad…";
+        try {
+          await runTransaction(db, async transaction => {
+            const bookingRef = doc(db, "bookings", d.id);
+            const bookingSnap = await transaction.get(bookingRef);
+            if (!bookingSnap.exists()) throw new Error("La reserva ya no existe.");
+            const latest = bookingSnap.data();
+            if (latest.status === "Cancelada" || latest.slotId !== b.slotId) {
+              throw new Error("La reserva cambió o fue cancelada. Actualizá la agenda.");
+            }
+            const oldSlotRef = doc(db, "slots", latest.slotId);
+            const oldAvailabilityRef = doc(db, "availability", latest.slotId);
+            const newSlotRef = doc(db, "slots", newSlotId);
+            const newAvailabilityRef = doc(db, "availability", newSlotId);
+            const dayExceptionRef = doc(db, "scheduleExceptions", newDate + "_ALL");
+            const blockExceptionRef = doc(db, "scheduleExceptions", newSlotId);
+            const [oldSlotSnap, oldAvailabilitySnap, newSlotSnap, newAvailabilitySnap, dayExceptionSnap, blockExceptionSnap] = await Promise.all([
+              transaction.get(oldSlotRef),
+              transaction.get(oldAvailabilityRef),
+              transaction.get(newSlotRef),
+              transaction.get(newAvailabilityRef),
+              transaction.get(dayExceptionRef),
+              transaction.get(blockExceptionRef)
+            ]);
+            if (!oldSlotSnap.exists() || oldSlotSnap.data().bookingId !== d.id) {
+              throw new Error("No se pudo verificar el bloque original. No se modificó la reserva.");
+            }
+            if (newSlotSnap.exists() || newAvailabilitySnap.exists()) {
+              throw new Error("El nuevo bloque ya está ocupado. Elegí otro.");
+            }
+            if (dayExceptionSnap.exists() || blockExceptionSnap.exists()) {
+              throw new Error("El nuevo bloque está cerrado por FG.");
+            }
+            transaction.create(newSlotRef, {
+              bookingUser: latest.userId,
+              bookingId: d.id,
+              date: newDate,
+              start: targetBlock.start,
+              end: targetBlock.end
+            });
+            transaction.create(newAvailabilityRef, {
+              date: newDate,
+              start: targetBlock.start,
+              end: targetBlock.end,
+              occupied: true
+            });
+            transaction.delete(oldSlotRef);
+            if (oldAvailabilitySnap.exists()) transaction.delete(oldAvailabilityRef);
+            transaction.update(bookingRef, {
+              date: newDate,
+              startTime: targetBlock.start,
+              endTime: targetBlock.end,
+              slotId: newSlotId
+            });
+          });
+          moveMessage.textContent = "Reserva reprogramada correctamente.";
+          await loadAdmin();
+        } catch (e) {
+          moveMessage.textContent = "No se pudo reprogramar: " + e.message;
+          moveButton.disabled = false;
+        }
+      };
+      reschedule.append(dateLabel, blockLabel, moveButton, moveMessage);
+      el.append(reschedule);
+    }
+
     if (b.mapsLink) {
       const maps = document.createElement("a");
       maps.href = b.mapsLink;
