@@ -30,6 +30,7 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 - Las solicitudes programadas y las solicitudes pendientes de coordinación no ocupan bloques puntuales.
 - Cada servicio programado tiene una duración configurable en minutos (15 a 600, múltiplos de 15). La confirmación server-side valida el rol administrativo, la duración y que el trabajo termine como máximo a las 18:00.
 - La confirmación crea bloqueos deterministas por cada tramo de 15 minutos del intervalo completo; impide cruces aunque los trabajos tengan horas de inicio diferentes y permite horarios contiguos.
+- La agenda cruza ambos tipos de trabajo: una reserva puntual no puede ocupar tramos con locks programados, y un trabajo programado no puede invadir un bloque puntual ya reservado. Las dos operaciones consultan los documentos compartidos dentro de transacciones para resolver carreras concurrentes.
 - Se validan los cierres de FG por día o por bloque contra el intervalo completo. La duración queda guardada en la reserva confirmada.
 - La reprogramación de un trabajo programado mueve el bloqueo en una transacción y libera el anterior.
 - La reprogramación de reservas puntuales valida el bloque anterior, el destino y las excepciones antes de mover el bloqueo en una transacción administrativa.
@@ -51,8 +52,8 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 La última ejecución completa de reservas y seguridad aprobó:
 - 12 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
-- 32 pruebas de integración de funciones.
-- 55 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
+- 35 pruebas de integración de funciones.
+- 58 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
 
 ## Pendientes antes de publicar
 
