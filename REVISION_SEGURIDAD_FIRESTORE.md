@@ -9,7 +9,7 @@ El cliente ya no necesita leer directamente las colecciones internas de reservas
 - `getPunctualAvailability`: devuelve solo los bloques horarios y su estado (`available`, `occupied`, `closed` o `elapsed`). No devuelve UID, ID de reserva, datos del consultorio ni motivos internos.
 - `getMyBookings`: requiere autenticación y consulta únicamente las reservas cuyo `userId` coincide con el UID autenticado. Devuelve una lista permitida de campos para la pantalla “Mis solicitudes”.
 - `reservePunctualSlot` y `createBookingRequest`: crean reservas desde Cloud Functions después de validar autenticación, servicio y datos.
-- `confirmProgrammedBooking`: requiere que el usuario exista en la colección `admins` y coordina la fecha/hora usando una transacción y bloqueos deterministas.
+- `confirmProgrammedBooking`: requiere que el usuario exista en la colección `admins` y coordina la fecha/hora usando una transacción y bloqueos deterministas. Se corrigió la validación del formato de hora y se probaron permisos, confirmación, conflictos y reprogramación.
 
 La pantalla “Mis solicitudes” consume `getMyBookings`; no lee directamente `bookings`. La respuesta no incluye `assignedTechnicianId`, `assignedTechnicianName`, teléfono ni correo. El nombre del técnico permanece interno de FG.
 
@@ -27,7 +27,7 @@ La pantalla “Mis solicitudes” consume `getMyBookings`; no lee directamente `
 - `firebase.json` apunta a `firestore.rules`, que es el archivo que se probará y que utilizará Firebase al desplegar reglas.
 - `tests/firestore.rules.test.js` lee ese mismo archivo.
 - `tests/functions.integration.test.js` comprueba las funciones de reservas y la respuesta filtrada de `getMyBookings`.
-- GitHub Actions ejecuta comprobaciones de sintaxis y `npm run test:all` con Firebase Emulator Suite.
+- GitHub Actions ejecuta comprobaciones de sintaxis y `npm run test:all` con Firebase Emulator Suite. La última ejecución aprobó **11 pruebas de reglas y 25 pruebas de integración (36 en total, 0 fallos)**.
 - Se retiraron los archivos de reglas duplicados/obsoletos para evitar que el emulador o un despliegue utilicen una política más permisiva.
 
 ## 4. Compatibilidad de operaciones administrativas
@@ -47,7 +47,7 @@ Como las reglas nuevas bloquean la lectura directa de reservas por parte del cli
 
 ## 6. Pendientes antes de publicar
 
-- Confirmar el resultado de CI sobre el último commit.
-- Hacer una prueba integral en un entorno Firebase de prueba con cuentas separadas de cliente y administrador.
+- Completar una prueba integral visual en navegador con cuentas separadas de cliente y administrador.
+- Repetir la prueba integral visual en un entorno Firebase de prueba con cuentas separadas de cliente y administrador.
 - Verificar la operación completa de reprogramación y cancelación en la agenda antes de publicar.
 - Autorizar explícitamente cualquier despliegue o fusión a `main`.
