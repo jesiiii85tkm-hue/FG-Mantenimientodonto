@@ -10,7 +10,6 @@ on:
       - 'package.json'
       - 'tests/**'
       - 'functions/**'
-      - 'functions/**'
       - '.github/workflows/firestore-rules.yml'
   pull_request:
     branches:
@@ -20,6 +19,7 @@ on:
       - 'firebase.json'
       - 'package.json'
       - 'tests/**'
+      - 'functions/**'
       - '.github/workflows/firestore-rules.yml'
   workflow_dispatch:
 
@@ -53,5 +53,5 @@ jobs:
       - name: Instalar dependencias de funciones
         run: npm install --prefix functions
 
-      - name: Ejecutar pruebas de reglas
-        run: npm run test:rules
+      - name: Ejecutar pruebas de reglas e integración
+        run: npm run test:all
