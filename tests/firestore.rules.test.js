@@ -6,13 +6,7 @@ import {
   assertFails,
   assertSucceeds
 } from '@firebase/rules-unit-testing';
-import {
-  collection,
-  doc,
-  getDoc,
-  runTransaction,
-  setDoc
-} from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 const projectId = 'demo-fg-mantenimiento';
 let testEnv;
@@ -33,10 +27,20 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async context => {
     await setDoc(doc(context.firestore(), 'admins', 'admin-1'), { active: true });
+    await setDoc(doc(context.firestore(), 'services', 'service-1'), {
+      name: 'Cambio de manguera', price: 100, scheduleType: 'Puntual', active: true
+    });
+    await setDoc(doc(context.firestore(), 'availability', '2030-01-10_0800'), {
+      date: '2030-01-10', start: '08:00', end: '11:00', occupied: true
+    });
+    await setDoc(doc(context.firestore(), 'slots', '2030-01-10_0800'), {
+      bookingUser: 'cliente-1', bookingId: 'booking-1',
+      date: '2030-01-10', start: '08:00', end: '11:00'
+    });
   });
 });
 
-function bookingData(uid, slotId) {
+function bookingData(uid, overrides = {}) {
   return {
     userId: uid,
     email: uid + '@example.test',
@@ -52,61 +56,43 @@ function bookingData(uid, slotId) {
     price: 100,
     scheduleType: 'Puntual',
     details: '',
-    date: '2030-01-10',
-    startTime: '08:00',
-    endTime: '11:00',
-    slotId,
     status: 'Pendiente',
-    requestState: 'Confirmada'
+    requestState: 'Pendiente de coordinación',
+    ...overrides
   };
 }
 
-test('cliente puede leer disponibilidad mínima, pero no slots internos', async () => {
-  await testEnv.withSecurityRulesDisabled(async context => {
-    await setDoc(doc(context.firestore(), 'availability', '2030-01-10_0800'), {
-      date: '2030-01-10', start: '08:00', end: '11:00', occupied: true
-    });
-    await setDoc(doc(context.firestore(), 'slots', '2030-01-10_0800'), {
-      bookingUser: 'cliente-1', bookingId: 'booking-1',
-      date: '2030-01-10', start: '08:00', end: '11:00'
-    });
-  });
-
+test('cliente puede consultar disponibilidad mínima, pero no leer slots internos', async () => {
   const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
   await assertSucceeds(getDoc(doc(clientDb, 'availability', '2030-01-10_0800')));
   await assertFails(getDoc(doc(clientDb, 'slots', '2030-01-10_0800')));
 });
 
-test('cliente no puede crear un slot aislado', async () => {
+test('cliente no puede crear directamente un slot ni disponibilidad ocupada', async () => {
   const db = testEnv.authenticatedContext('cliente-1').firestore();
-  await assertFails(setDoc(doc(db, 'slots', '2030-01-10_0800'), {
-    bookingUser: 'cliente-1', bookingId: 'booking-1',
-    date: '2030-01-10', start: '08:00', end: '11:00'
+  await assertFails(setDoc(doc(db, 'slots', '2030-01-11_0800'), {
+    bookingUser: 'cliente-1', bookingId: 'booking-2',
+    date: '2030-01-11', start: '08:00', end: '11:00'
+  }));
+  await assertFails(setDoc(doc(db, 'availability', '2030-01-11_0800'), {
+    date: '2030-01-11', start: '08:00', end: '11:00', occupied: true
   }));
 });
 
-test('reserva puntual crea booking, slot y availability en una transacción', async () => {
+test('cliente no puede crear una reserva puntual como si estuviera confirmada', async () => {
   const db = testEnv.authenticatedContext('cliente-1').firestore();
-  const bookingRef = doc(collection(db, 'bookings'));
-  const slotId = '2030-01-10_0800';
+  await assertFails(setDoc(doc(db, 'bookings', 'forged-booking'), bookingData('cliente-1', {
+    requestState: 'Confirmada',
+    slotId: '2030-01-11_0800',
+    date: '2030-01-11',
+    startTime: '08:00',
+    endTime: '11:00'
+  })));
+});
 
-  await assertSucceeds(runTransaction(db, async transaction => {
-    const slotRef = doc(db, 'slots', slotId);
-    const availabilityRef = doc(db, 'availability', slotId);
-    const slotSnap = await transaction.get(slotRef);
-    const availabilitySnap = await transaction.get(availabilityRef);
-    assert.equal(slotSnap.exists(), false);
-    assert.equal(availabilitySnap.exists(), false);
-
-    transaction.set(slotRef, {
-      bookingUser: 'cliente-1', bookingId: bookingRef.id,
-      date: '2030-01-10', start: '08:00', end: '11:00'
-    });
-    transaction.set(availabilityRef, {
-      date: '2030-01-10', start: '08:00', end: '11:00', occupied: true
-    });
-    transaction.set(bookingRef, bookingData('cliente-1', slotId));
-  }));
+test('cliente puede enviar solicitud de coordinación sin ocupar horario', async () => {
+  const db = testEnv.authenticatedContext('cliente-1').firestore();
+  await assertSucceeds(setDoc(doc(db, 'bookings', 'coordination-request'), bookingData('cliente-1')));
 });
 
 test('cliente no puede leer la reserva de otra persona', async () => {
@@ -122,6 +108,7 @@ test('cliente no puede leer la reserva de otra persona', async () => {
 
 test('administrador puede leer slots internos y administrar técnicos', async () => {
   const db = testEnv.authenticatedContext('admin-1').firestore();
+  await assertSucceeds(getDoc(doc(db, 'slots', '2030-01-10_0800')));
   await assertSucceeds(setDoc(doc(db, 'technicians', 'tech-1'), {
     name: 'Técnico de prueba', active: true
   }));
