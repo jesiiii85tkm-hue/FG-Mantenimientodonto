@@ -580,6 +580,36 @@ async function loadAdmin() {
         line.append(time, state);
         dayBox.append(line);
       });
+      const programmedForDay = snap.docs
+        .map(bookingDoc => ({ id: bookingDoc.id, ...bookingDoc.data() }))
+        .filter(booking =>
+          booking.scheduleType === "Programado" &&
+          booking.status !== "Cancelada" &&
+          booking.requestState === "Confirmada" &&
+          booking.confirmedDate === dateKey &&
+          booking.confirmedTime
+        )
+        .sort((a, b) => a.confirmedTime.localeCompare(b.confirmedTime));
+
+      if (programmedForDay.length) {
+        const programmedHeading = document.createElement("strong");
+        programmedHeading.textContent = "Trabajos programados confirmados";
+        programmedHeading.className = "muted";
+        dayBox.append(programmedHeading);
+        programmedForDay.forEach(booking => {
+          const programmedLine = document.createElement("div");
+          programmedLine.className = "agenda-slot occupied";
+          const programmedTime = document.createElement("b");
+          programmedTime.textContent = booking.confirmedTime;
+          const programmedInfo = document.createElement("span");
+          programmedInfo.textContent =
+            (booking.clinicName || booking.clientName || "Consultorio") +
+            (booking.assignedTechnicianName ? " · " + booking.assignedTechnicianName : " · Sin técnico asignado");
+          programmedLine.append(programmedTime, programmedInfo);
+          dayBox.append(programmedLine);
+        });
+      }
+
       agendaArea.append(dayBox);
     }
   } catch (e) {
