@@ -90,9 +90,9 @@ test('cliente no puede crear una reserva puntual como si estuviera confirmada', 
   })));
 });
 
-test('cliente puede enviar solicitud de coordinación sin ocupar horario', async () => {
+test('cliente no puede crear reservas directamente ni siquiera para coordinación', async () => {
   const db = testEnv.authenticatedContext('cliente-1').firestore();
-  await assertSucceeds(setDoc(doc(db, 'bookings', 'coordination-request'), bookingData('cliente-1')));
+  await assertFails(setDoc(doc(db, 'bookings', 'coordination-request'), bookingData('cliente-1')));
 });
 
 test('cliente no puede leer la reserva de otra persona', async () => {
