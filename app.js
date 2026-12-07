@@ -168,7 +168,7 @@ async function loadMyRequests() {
       const date = document.createElement("p");
       date.className = "muted small";
       if (booking.confirmedDate && booking.confirmedTime) {
-        date.textContent = "Fecha confirmada: " + booking.confirmedDate + " · " + booking.confirmedTime;
+        date.textContent = "Fecha confirmada: " + booking.confirmedDate + " · " + booking.confirmedTime + (booking.confirmedEndTime ? " a " + booking.confirmedEndTime : "");
       } else if (booking.requestedDate && booking.requestedTime) {
         date.textContent = "Fecha solicitada: " + booking.requestedDate + " · " + booking.requestedTime + " (a confirmar)";
       } else if (booking.date && booking.startTime && booking.endTime) {
