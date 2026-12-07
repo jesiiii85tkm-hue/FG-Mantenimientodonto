@@ -77,33 +77,36 @@
       <div class="section-heading"><div><span class="eyebrow">RESERVA ONLINE</span><h2>Solicitar un turno</h2></div><p class="muted">Elegí técnico, fecha y horario disponible.</p></div>
       <div class="panel form-panel">
         <label>Servicio<select id="serviceSelect"><option value="">Elegí un servicio</option></select></label>
-       <label>Nombre del consultorio
-  <input id="clinicName" type="text" placeholder="Nombre del consultorio">
-</label>
+        <label>Nombre y apellido
+          <input id="clientName" type="text" autocomplete="name" placeholder="Tu nombre y apellido" required>
+        </label>
+        <label>Nombre del consultorio
+          <input id="clinicName" type="text" placeholder="Nombre del consultorio">
+        </label>
 
-<label>Teléfono de contacto
-  <input id="phone" type="tel" placeholder="Tu teléfono">
-</label>
+        <label>Teléfono de contacto
+          <input id="phone" type="tel" placeholder="Tu teléfono">
+        </label>
 
-<label>Provincia
-  <select id="province">
-    <option value="">Elegí una opción</option>
-    <option value="CABA">Capital Federal (CABA)</option>
-    <option value="Buenos Aires">Provincia de Buenos Aires</option>
-  </select>
-</label>
+        <label>Provincia
+          <select id="province">
+            <option value="">Elegí una opción</option>
+            <option value="CABA">Capital Federal (CABA)</option>
+            <option value="Buenos Aires">Provincia de Buenos Aires</option>
+          </select>
+        </label>
 
-<label>Localidad o barrio
-  <input id="location" type="text" placeholder="Ej. Florencio Varela, Palermo">
-</label>
+        <label>Localidad o barrio
+          <input id="location" type="text" placeholder="Ej. Florencio Varela, Palermo">
+        </label>
 
-<label>Dirección exacta
-  <input id="address" type="text" placeholder="Calle, número, piso y departamento">
-</label>
+        <label>Dirección exacta
+          <input id="address" type="text" placeholder="Calle, número, piso y departamento">
+        </label>
 
-<label>Ubicación de Google Maps
-  <input id="mapsLink" type="url" placeholder="Pegá el enlace de ubicación">
-</label>
+        <label>Ubicación de Google Maps
+          <input id="mapsLink" type="url" placeholder="Pegá el enlace de ubicación">
+        </label>
         <label>Sede / técnico
           <select id="technician"><option value="Morón">Técnico de Morón</option><option value="Florencio Varela">Técnico de Florencio Varela</option></select>
         </label>
@@ -111,7 +114,7 @@
           <label>Fecha<input id="bookDate" type="date"></label>
           <label>Horario disponible<select id="bookTime"><option value="">Primero elegí técnico y fecha</option></select></label>
         </div>
-       <label>Detalles del pedido<textarea id="details" rows="3" placeholder="Contanos brevemente qué necesitás"></textarea></label>
+        <label>Detalles del pedido<textarea id="details" rows="3" placeholder="Contanos brevemente qué necesitás"></textarea></label>
         <button id="bookBtn">Enviar solicitud de turno</button>
         <p id="bookingMsg" class="msg"></p>
         <small class="muted">La solicitud queda pendiente de confirmación. Los horarios ocupados se bloquean automáticamente por técnico.</small>
@@ -125,9 +128,9 @@
         <label>Nombre<input id="newName" placeholder="Ej. Cambio de manguera"></label>
         <label>Descripción<textarea id="newDesc" rows="2" placeholder="Detalle del trabajo"></textarea></label>
         <label>Precio (ARS)<input id="newPrice" type="number" min="0" placeholder="180000"></label>
-<label>Fotografía del servicio
-  <input id="newImage" type="file" accept="image/*">
-</label>
+        <label>Fotografía del servicio
+          <input id="newImage" type="file" accept="image/*">
+        </label>
         <button id="addService">Agregar servicio</button>
       </div>
       <div class="panel"><h3>Solicitudes recibidas</h3><div id="adminBookings">Cargando…</div></div>
