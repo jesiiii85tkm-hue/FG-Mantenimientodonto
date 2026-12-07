@@ -32,6 +32,18 @@ Aplicación web para que consultorios odontológicos consulten el catálogo de F
 - Los trabajos programados no ocupan agenda hasta que FG confirma fecha y hora. Cada servicio programado tiene duración configurable (15–600 minutos); el sistema impide superposiciones entre trabajos programados y turnos puntuales, y permite turnos contiguos.
 - La agenda es global; el técnico se asigna internamente.
 
+## Prueba visual aislada
+
+La aplicación incluye un modo de prueba que solo se activa en `localhost` con `?emulator=1`; conecta Authentication, Firestore y Cloud Functions a emuladores locales y evita registrar el service worker en ese modo. No se conecta al proyecto Firebase real.
+
+1. Instalar dependencias: `npm install` y `npm install --prefix functions`.
+2. Iniciar emuladores: `firebase emulators:start --only auth,firestore,functions --project demo-fg-mantenimiento`.
+3. En otra terminal, cargar datos: `npm run seed:emulator`.
+4. En otra terminal, servir la carpeta: `python3 -m http.server 5000`.
+5. Abrir `http://localhost:5000/?emulator=1`.
+
+Cuentas de prueba: `admin@fg.test` / `FgAdmin123!` y `cliente@fg.test` / `FgCliente123!`. Son credenciales ficticias, solo para el emulador local. No usarlas en Firebase real.
+
 ## Arquitectura y seguridad
 - Firebase Authentication gestiona el acceso.
 - Cloud Functions valida servicios, precios, fechas, horarios y disponibilidad.
