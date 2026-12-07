@@ -37,17 +37,17 @@ La función callable `confirmProgrammedBooking`:
 
 ## Reprogramación y cancelación de turnos puntuales
 
-La interfaz administrativa utiliza transacciones para verificar la reserva original, comprobar disponibilidad y excepciones del destino, crear el nuevo bloqueo y liberar el anterior. La cancelación actualiza la reserva y elimina únicamente los bloqueos cuya relación con esa reserva se verifica.
+La interfaz administrativa utiliza transacciones para verificar la reserva original, comprobar disponibilidad y excepciones del destino, consultar todos los `programmedLocks` de 15 minutos que intersectan el bloque puntual completo de tres horas, crear el nuevo bloqueo y liberar el anterior. Rechaza el destino si se superpone con un trabajo programado. La cancelación actualiza la reserva y elimina únicamente los bloqueos cuya relación con esa reserva se verifica.
 
 Estas operaciones administrativas deben volver a comprobarse en una prueba visual de punta a punta antes de publicar.
 
 ## Pruebas automatizadas
 
 La última ejecución completa aprobó:
-- 12 pruebas de contrato de interfaz.
+- 13 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
 - 36 pruebas de integración de Cloud Functions.
-- 59 pruebas en total, 0 fallos en la última ejecución aprobada.
+- 60 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47884829636).
 
 ## Despliegue
 
