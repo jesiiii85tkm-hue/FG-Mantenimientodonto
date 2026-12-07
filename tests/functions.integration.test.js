@@ -128,3 +128,23 @@ test('solicitud programada rechaza fechas inexistentes del calendario', async ()
   }));
   assert.equal((await db.collection('bookings').get()).size, 0);
 });
+
+test('reserva rechaza zona distinta de CABA o Conurbano', async () => {
+  await assert.rejects(call(reservePunctualSlot, { ...baseInput, province: 'La Plata' }));
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
+test('solicitud rechaza enlace de ubicación que no sea HTTP o HTTPS', async () => {
+  await assert.rejects(call(createBookingRequest, {
+    ...baseInput, serviceId: 'programado',
+    requestedDate: futureDate, requestedTime: '10:30',
+    mapsLink: 'javascript:alert(1)'
+  }));
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
+test('servicio inactivo no puede generar una solicitud', async () => {
+  await db.collection('services').doc('puntual').update({ active: false });
+  await assert.rejects(call(createBookingRequest, { ...baseInput, serviceId: 'puntual' }));
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
