@@ -460,6 +460,47 @@ async function loadAdmin() {
     query(collection(db, "bookings"), orderBy("createdAt", "desc"))
   );
 
+  const agendaArea = $("adminAgenda");
+  agendaArea.innerHTML = "";
+  try {
+    const slotsSnap = await getDocs(collection(db, "slots"));
+    const slotsById = new Map(slotsSnap.docs.map(slotDoc => [slotDoc.id, slotDoc.data()]));
+    const bookingsById = new Map(snap.docs.map(bookingDoc => [bookingDoc.id, bookingDoc.data()]));
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    for (let offset = 0; offset < 7; offset++) {
+      const day = new Date(today);
+      day.setDate(today.getDate() + offset);
+      const dateKey = [day.getFullYear(), String(day.getMonth() + 1).padStart(2, "0"), String(day.getDate()).padStart(2, "0")].join("-");
+      const dayBox = document.createElement("div");
+      dayBox.className = "agenda-day";
+      const heading = document.createElement("strong");
+      heading.textContent = day.toLocaleDateString("es-AR", { weekday: "long", day: "2-digit", month: "2-digit" });
+      dayBox.append(heading);
+      [["0800","08:00","11:00"],["1100","11:00","14:00"],["1400","14:00","17:00"]].forEach(([key,start,end]) => {
+        const slotId = dateKey + "_" + key;
+        const slot = slotsById.get(slotId);
+        const line = document.createElement("div");
+        line.className = "agenda-slot " + (slot ? "occupied" : "free");
+        const time = document.createElement("b");
+        time.textContent = start + "–" + end;
+        const state = document.createElement("span");
+        if (slot) {
+          const booking = bookingsById.get(slot.bookingId);
+          state.textContent = booking ? "Reservado · " + (booking.clientName || booking.clinicName || "Cliente") : "Ocupado";
+          if (booking && booking.assignedTechnicianName) state.textContent += " · " + booking.assignedTechnicianName;
+        } else {
+          state.textContent = "Disponible";
+        }
+        line.append(time, state);
+        dayBox.append(line);
+      });
+      agendaArea.append(dayBox);
+    }
+  } catch (e) {
+    agendaArea.textContent = "No se pudo cargar la agenda. Revisá los permisos de lectura de la colección slots.";
+  }
+
   $("adminBookings").innerHTML = "";
 
   snap.docs.forEach(d => {
