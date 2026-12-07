@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html, app, functions] = await Promise.all([
+  readFile(new URL("../index.html", import.meta.url), "utf8"),
+  readFile(new URL("../app.js", import.meta.url), "utf8"),
+  readFile(new URL("../functions/index.js", import.meta.url), "utf8")
+]);
+
+function matches(source, expression) {
+  return [...source.matchAll(expression)].map(match => match[1]);
+}
+
+test("todos los elementos HTML utilizados por la aplicación existen y no hay IDs duplicados", () => {
+  const htmlIds = matches(html, /\\bid=["']([^"']+)["']/g);
+  const appIds = matches(app, /\\$\\(["']([^"']+)["']\\)/g);
+  const duplicates = htmlIds.filter((id, index) => htmlIds.indexOf(id) !== index);
+  const missing = [...new Set(appIds.filter(id => !htmlIds.includes(id)))];
+
+  assert.deepEqual(duplicates, [], "Hay IDs HTML duplicados");
+  assert.deepEqual(missing, [], "La aplicación referencia IDs que no existen en index.html");
+});
+
+test("cada pestaña apunta a una sección existente", () => {
+  const htmlIds = new Set(matches(html, /\\bid=["']([^"']+)["']/g));
+  const tabIds = [...new Set(matches(html, /data-tab=["']([^"']+)["']/g))];
+  const missing = tabIds.filter(id => !htmlIds.has(id));
+
+  assert.deepEqual(missing, [], "Hay pestañas sin sección correspondiente");
+});
+
+test("todas las funciones callable usadas por la web están exportadas por Cloud Functions", () => {
+  const called = [...new Set(matches(app, /httpsCallable\\(functions,\\s*["']([^"']+)["']\\)/g))];
+  const missing = called.filter(name => !new RegExp("exports\\\\." + name + "\\\\s*=").test(functions));
+
+  assert.deepEqual(missing, [], "La web llama funciones que no están exportadas");
+});
+
+test("el seguimiento del cliente usa la respuesta filtrada del servidor", () => {
+  const start = app.indexOf("async function loadMyRequests()");
+  const end = app.indexOf("\\nasync function loadServices()", start);
+  assert.notEqual(start, -1, "No se encontró loadMyRequests");
+  assert.notEqual(end, -1, "No se encontró el final de loadMyRequests");
+  const source = app.slice(start, end);
+
+  assert.match(source, /await getMyBookings\\(\\)/);
+  assert.doesNotMatch(source, /getDocs\\s*\\(|collection\\(db,\\s*["']bookings["']\\)/);
+});
+
+test("la disponibilidad de cliente se consulta por la función pública y no por lectura directa", () => {
+  const start = app.indexOf("async function loadAvailableSlots()");
+  const end = app.indexOf("\\n// ENVÍO DE SOLICITUDES", start);
+  assert.notEqual(start, -1, "No se encontró loadAvailableSlots");
+  assert.notEqual(end, -1, "No se encontró el final de loadAvailableSlots");
+  const source = app.slice(start, end);
+
+  assert.match(source, /getPunctualAvailability/);
+  assert.doesNotMatch(source, /getDocs\\s*\\(|collection\\(db,\\s*["']availability["']\\)/);
+});
