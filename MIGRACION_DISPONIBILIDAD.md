@@ -40,7 +40,7 @@ La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No de
 - Los tests de reglas leen ese mismo archivo.
 - Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
 - Las Cloud Functions usan Admin SDK y validan autenticación, servicio, horario y disponibilidad antes de modificar los datos.
-- La suite aprobada incluye 5 pruebas de interfaz, 11 pruebas de reglas y 25 pruebas de integración de funciones (41 en total, 0 fallos).
+- La suite aprobada incluye 8 pruebas de interfaz, 11 pruebas de reglas y 25 pruebas de integración de funciones (44 en total, 0 fallos).
 
 ## Activación futura
 
