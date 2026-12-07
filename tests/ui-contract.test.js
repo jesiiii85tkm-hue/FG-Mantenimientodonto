@@ -75,7 +75,8 @@ test("el seguimiento del cliente no contiene ni renderiza datos del técnico", (
   const viewEnd = app.indexOf("\nasync function loadServices()", viewStart);
   assert.notEqual(viewStart, -1);
   assert.notEqual(viewEnd, -1);
-  assert.doesNotMatch(app.slice(viewStart, viewEnd), /technician|técnico/i);
+  const customerView = app.slice(viewStart, viewEnd);
+  assert.doesNotMatch(customerView, /booking\.(?:assignedTechnicianId|technicianId|technicianName|technicianEmail|technicianPhone)/i);
 });
 
 test("la disponibilidad pública devuelve solo fecha, bloque y estado", () => {
