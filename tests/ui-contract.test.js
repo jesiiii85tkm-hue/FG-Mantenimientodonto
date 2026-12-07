@@ -218,3 +218,13 @@ test("el acceso permite solicitar recuperación de contraseña por correo", () =
   assert.match(app, /sendPasswordResetEmail\(auth, email\)/);
   assert.match(app, /Si ese correo tiene una cuenta, vas a recibir un enlace/);
 });
+
+test("la administración impide crear bloqueos redundantes que se superponen", () => {
+  const start = app.indexOf('$("addException").onclick');
+  const end = app.indexOf("// EQUIPO TÉCNICO", start);
+  const source = app.slice(start, end);
+  assert.match(source, /coveringExceptionRefs/);
+  assert.match(source, /block === "ALL"/);
+  assert.match(source, /scheduleExceptions", date \+ "_ALL"/);
+  assert.match(source, /Ya existe otro bloqueo que cubre ese horario/);
+});
