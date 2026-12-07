@@ -8,7 +8,7 @@ process.env.GCLOUD_PROJECT = 'demo-fg-mantenimiento';
 process.env.FIREBASE_CONFIG = JSON.stringify({ projectId: 'demo-fg-mantenimiento' });
 const app = initializeApp({ projectId: 'demo-fg-mantenimiento' }, 'functions-integration-tests');
 const db = getFirestore(app);
-const { reservePunctualSlot, createBookingRequest, getPunctualAvailability } = await import('../functions/index.js');
+const { reservePunctualSlot, createBookingRequest, getPunctualAvailability, confirmProgrammedBooking } = await import('../functions/index.js');
 
 const futureDate = '2099-06-15';
 const baseInput = {
@@ -40,7 +40,7 @@ beforeEach(async () => {
     name: 'Cambio de manguera', price: 180000, scheduleType: 'Puntual', active: true
   });
   await db.collection('services').doc('programado').set({
-    name: 'Instalación', price: 250000, scheduleType: 'Programado', active: true
+    name: 'Instalación', price: 250000, scheduleType: 'Programado', durationMinutes: 180, active: true
   });
 });
 
@@ -250,7 +250,7 @@ test('consulta de solicitudes requiere autenticación', async () => {
 
 
 test('solo administración puede confirmar una solicitud programada', async () => {
-  const { confirmProgrammedBooking } = await import('../functions/index.js');
+  
   const adminAuth = { uid: 'admin-1', token: { email: 'admin@example.test' } };
   await db.collection('admins').doc(adminAuth.uid).set({ active: true });
   await db.collection('bookings').doc('scheduled-1').set({
@@ -345,4 +345,79 @@ test('reprogramar mueve el bloqueo y libera el horario anterior', async () => {
   const newLock = await db.collection('programmedLocks').doc(futureDate + '_1030').get();
   assert.equal(newLock.exists, true);
   assert.equal(newLock.data().bookingId, 'scheduled-move');
+});
+
+
+test('trabajo programado bloquea todos los tramos de su duración', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('duration-1').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado',
+    status: 'Pendiente', requestState: 'Pendiente de confirmación'
+  });
+  await call(confirmProgrammedBooking, {
+    bookingId: 'duration-1', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } });
+  for (const time of ['10:30','10:45','11:00','11:15','11:30','11:45','12:00','12:15','12:30']) {
+    const id = futureDate + '_' + time.replace(':', '');
+    assert.equal((await db.collection('programmedLocks').doc(id).get()).exists, true, id);
+  }
+  const booking = (await db.collection('bookings').doc('duration-1').get()).data();
+  assert.equal(booking.confirmedEndTime, '13:30');
+  assert.equal(booking.durationMinutes, 180);
+});
+
+test('trabajos programados con intervalos superpuestos no pueden confirmarse', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('long-job').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await db.collection('bookings').doc('overlap-job').set({
+    userId: 'client-2', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  const admin = { uid: 'admin-1', token: { email: 'admin@example.test' } };
+  await call(confirmProgrammedBooking, {
+    bookingId: 'long-job', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, admin);
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'overlap-job', confirmedDate: futureDate, confirmedTime: '11:00'
+  }, admin), /superpone/);
+});
+
+test('trabajos programados contiguos pueden confirmarse sin superponerse', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('first-job').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await db.collection('bookings').doc('second-job').set({
+    userId: 'client-2', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  const admin = { uid: 'admin-1', token: { email: 'admin@example.test' } };
+  await call(confirmProgrammedBooking, {
+    bookingId: 'first-job', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, admin);
+  await call(confirmProgrammedBooking, {
+    bookingId: 'second-job', confirmedDate: futureDate, confirmedTime: '13:30'
+  }, admin);
+  assert.equal((await db.collection('programmedLocks').get()).size, 24);
+});
+
+test('confirmación programada no permite que la duración supere las 18:00', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('late-job').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'late-job', confirmedDate: futureDate, confirmedTime: '16:30'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /finalizar antes de las 18:00/);
+});
+
+test('confirmación programada exige duración configurada en el servicio', async () => {
+  await db.collection('services').doc('programado').update({ durationMinutes: null });
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('no-duration').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'no-duration', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /Configurá la duración/);
 });
