@@ -1,7 +1,8 @@
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, runTransaction, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-functions.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAMVLTMMVD3oV1jkbrf31w8zL5Hrgexbsc",
@@ -15,6 +16,8 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+const functions = getFunctions(app);
+const reservePunctualSlot = httpsCallable(functions, "reservePunctualSlot");
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
@@ -291,27 +294,19 @@ $("bookBtn").onclick = async () => {
       });
       message("bookingMsg", "Solicitud enviada. FG revisará la fecha y el horario y se comunicará para confirmarlos.");
     } else if (selectedSlot) {
-      const bookingRef = doc(collection(db, "bookings"));
-      const slotRef = doc(db, "slots", selectedSlot.id);
-      await runTransaction(db, async transaction => {
-        const slotSnap = await transaction.get(slotRef);
-        if (slotSnap.exists()) throw new Error("Ese horario acaba de ser ocupado. Elegí otro bloque.");
-        transaction.set(slotRef, {
-          bookingUser: currentUser.uid,
-          bookingId: bookingRef.id,
-          date: selectedSlot.date,
-          start: selectedSlot.start,
-          end: selectedSlot.end
-        });
-        transaction.set(bookingRef, {
-          ...baseBooking,
-          date: selectedSlot.date,
-          startTime: selectedSlot.start,
-          endTime: selectedSlot.end,
-          slotId: selectedSlot.id,
-          status: "Pendiente",
-          requestState: "Confirmada"
-        });
+      await reservePunctualSlot({
+        date: selectedSlot.date,
+        start: selectedSlot.start,
+        end: selectedSlot.end,
+        serviceId: service.id,
+        clientName,
+        clinicName,
+        phone,
+        province,
+        location,
+        address,
+        mapsLink,
+        details
       });
       message("bookingMsg", "¡Turno reservado! El bloque quedó ocupado en la agenda global. FG te contactará para coordinar el técnico.");
     } else {
