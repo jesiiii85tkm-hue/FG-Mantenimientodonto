@@ -40,6 +40,19 @@ function money(value) {
   }).format(Number(value) || 0);
 }
 
+function programmedLockIds(date, time, durationMinutes) {
+  const [hour, minute] = time.split(":").map(Number);
+  const start = hour * 60 + minute;
+  const duration = Number(durationMinutes) || 15;
+  const ids = [];
+  for (let value = start; value < start + duration; value += 15) {
+    const hh = String(Math.floor(value / 60)).padStart(2, "0");
+    const mm = String(value % 60).padStart(2, "0");
+    ids.push(date + "_" + hh + mm);
+  }
+  return ids;
+}
+
 function showTab(name) {
   document.querySelectorAll(".tabpane").forEach(x => x.classList.add("hidden"));
   $(name).classList.remove("hidden");
@@ -419,16 +432,27 @@ $("bookBtn").onclick = async () => {
   }
 };
 
+$("newScheduleType").addEventListener("change", () => {
+  $("programDurationField").classList.toggle("hidden", $("newScheduleType").value !== "Programado");
+});
+
 // AGREGAR SERVICIOS
 $("addService").onclick = async () => {
   if (!isAdmin) return;
 
   const name = $("newName").value.trim();
   const price = Number($("newPrice").value);
+  const scheduleType = $("newScheduleType").value || "Puntual";
+  const durationMinutes = Number($("newDuration").value);
   const imageFile = $("newImage").files[0];
 
   if (!name || !Number.isFinite(price) || price < 0) {
     alert("Ingresá nombre y precio válido.");
+    return;
+  }
+  if (scheduleType === "Programado"
+    && (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 600 || durationMinutes % 15 !== 0)) {
+    alert("Configurá una duración entre 15 minutos y 10 horas, en múltiplos de 15 minutos.");
     return;
   }
 
@@ -467,7 +491,8 @@ $("addService").onclick = async () => {
       price,
       imageUrl,
       active: true,
-      scheduleType: $("newScheduleType").value || "Puntual",
+      scheduleType,
+      ...(scheduleType === "Programado" ? { durationMinutes } : {}),
       createdAt: serverTimestamp()
     });
 
@@ -475,6 +500,8 @@ $("addService").onclick = async () => {
     $("newDesc").value = "";
     $("newPrice").value = "";
     $("newScheduleType").value = "Puntual";
+    $("newDuration").value = "180";
+    $("programDurationField").classList.add("hidden");
     $("newImage").value = "";
 
     await loadServices();
@@ -755,13 +782,11 @@ async function loadAdmin() {
             let slotSnap = null;
             let availabilityRef = null;
             let availabilitySnap = null;
-            let programmedLockRef = null;
-            let programmedLockSnap = null;
-            if (latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime) {
-              const lockId = latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "");
-              programmedLockRef = doc(db, "programmedLocks", lockId);
-              programmedLockSnap = await transaction.get(programmedLockRef);
-            }
+            const programmedLockRefs = latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime
+              ? programmedLockIds(latest.confirmedDate, latest.confirmedTime, latest.durationMinutes).map(id => doc(db, "programmedLocks", id))
+              : [];
+            const programmedLockSnaps = [];
+            for (const lockRef of programmedLockRefs) programmedLockSnaps.push(await transaction.get(lockRef));
             if (latest.slotId) {
               slotRef = doc(db, "slots", latest.slotId);
               availabilityRef = doc(db, "availability", latest.slotId);
@@ -773,9 +798,11 @@ async function loadAdmin() {
               operationalStatus: "Cancelado",
               requestState: "Cancelada"
             });
-            if (programmedLockSnap?.exists() && programmedLockSnap.data().bookingId === d.id) {
-              transaction.delete(programmedLockRef);
-            }
+            programmedLockSnaps.forEach((lockSnap, index) => {
+              if (lockSnap.exists() && lockSnap.data().bookingId === d.id) {
+                transaction.delete(programmedLockRefs[index]);
+              }
+            });
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
@@ -854,7 +881,7 @@ async function loadAdmin() {
     schedule.className = "muted small";
     if (b.scheduleType === "Programado") {
       schedule.textContent = "Trabajo programado · Fecha solicitada: " + (b.requestedDate || "Sin indicar") + " · Hora solicitada: " + (b.requestedTime || "Sin indicar")
-        + (b.confirmedDate && b.confirmedTime ? " · CONFIRMADO: " + b.confirmedDate + " a las " + b.confirmedTime : "");
+        + (b.confirmedDate && b.confirmedTime ? " · CONFIRMADO: " + b.confirmedDate + " de " + b.confirmedTime + " a " + (b.confirmedEndTime || "fin pendiente") + " (" + (b.durationMinutes || "duración pendiente") + " min) : "");
     } else if (b.date) {
       schedule.textContent = "Trabajo puntual · " + b.date + " · " + (b.startTime || "") + " a " + (b.endTime || "");
     } else {
@@ -990,7 +1017,8 @@ async function loadAdmin() {
       const timeInput = document.createElement("input");
       timeInput.type = "time";
       timeInput.min = "08:00";
-      timeInput.max = "18:00";
+      timeInput.max = "17:45";
+      timeInput.step = "900";
       timeInput.value = b.confirmedTime || b.requestedTime || "";
       timeLabel.append(timeInput);
       const confirmButton = document.createElement("button");
@@ -1007,7 +1035,7 @@ async function loadAdmin() {
           message("technicianMsg", "La fecha acordada no puede estar en el pasado.");
           return;
         }
-        if (confirmedTime < "08:00" || confirmedTime > "18:00") {
+        if (confirmedTime < "08:00" || confirmedTime > "17:45" || Number(confirmedTime.slice(3)) % 15 !== 0) {
           message("technicianMsg", "La hora acordada debe estar entre las 08:00 y las 18:00.");
           return;
         }
@@ -1022,7 +1050,7 @@ async function loadAdmin() {
             confirmedDate,
             confirmedTime
           });
-          message("technicianMsg", "Fecha y hora confirmadas. No se ocupó un bloque puntual de la agenda.");
+          message("technicianMsg", "Fecha, hora y duración confirmadas. El intervalo completo quedó bloqueado en la agenda global.");
           await loadAdmin();
         } catch (e) {
           message("technicianMsg", "No se pudo confirmar la coordinación: " + e.message);
@@ -1067,13 +1095,11 @@ async function loadAdmin() {
             let slotSnap = null;
             let availabilityRef = null;
             let availabilitySnap = null;
-            let programmedLockRef = null;
-            let programmedLockSnap = null;
-            if (latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime) {
-              const lockId = latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "");
-              programmedLockRef = doc(db, "programmedLocks", lockId);
-              programmedLockSnap = await transaction.get(programmedLockRef);
-            }
+            const programmedLockRefs = latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime
+              ? programmedLockIds(latest.confirmedDate, latest.confirmedTime, latest.durationMinutes).map(id => doc(db, "programmedLocks", id))
+              : [];
+            const programmedLockSnaps = [];
+            for (const lockRef of programmedLockRefs) programmedLockSnaps.push(await transaction.get(lockRef));
             if (latest.slotId) {
               slotRef = doc(db, "slots", latest.slotId);
               availabilityRef = doc(db, "availability", latest.slotId);
@@ -1085,9 +1111,11 @@ async function loadAdmin() {
               operationalStatus: "Cancelado",
               requestState: "Cancelada"
             });
-            if (programmedLockSnap?.exists() && programmedLockSnap.data().bookingId === d.id) {
-              transaction.delete(programmedLockRef);
-            }
+            programmedLockSnaps.forEach((lockSnap, index) => {
+              if (lockSnap.exists() && lockSnap.data().bookingId === d.id) {
+                transaction.delete(programmedLockRefs[index]);
+              }
+            });
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
@@ -1122,23 +1150,53 @@ async function loadAdmin() {
     const s = d.data();
     const row = document.createElement("div");
     row.className = "booking";
-
     const name = document.createElement("b");
     name.textContent = `${s.name} — ${money(s.price)} · ${s.scheduleType === "Programado" ? "Programado" : "Puntual"}`;
+
+    if (s.scheduleType === "Programado") {
+      const durationLabel = document.createElement("label");
+      durationLabel.textContent = "Duración del trabajo (minutos)";
+      const durationInput = document.createElement("input");
+      durationInput.type = "number";
+      durationInput.min = "15";
+      durationInput.max = "600";
+      durationInput.step = "15";
+      durationInput.value = String(s.durationMinutes || "");
+      durationInput.placeholder = "Ej. 180";
+      const saveDuration = document.createElement("button");
+      saveDuration.type = "button";
+      saveDuration.textContent = "Guardar duración";
+      saveDuration.onclick = async () => {
+        const durationMinutes = Number(durationInput.value);
+        if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 600 || durationMinutes % 15 !== 0) {
+          message("technicianMsg", "La duración debe ser de 15 a 600 minutos, en múltiplos de 15.");
+          return;
+        }
+        saveDuration.disabled = true;
+        try {
+          await updateDoc(doc(db, "services", d.id), { durationMinutes });
+          message("technicianMsg", "Duración guardada para " + s.name + ".");
+          await loadAdmin();
+        } catch (e) {
+          message("technicianMsg", "No se pudo guardar la duración: " + e.message);
+          saveDuration.disabled = false;
+        }
+      };
+      durationLabel.append(durationInput);
+      row.append(name, durationLabel, saveDuration);
+    } else {
+      row.append(name);
+    }
 
     const del = document.createElement("button");
     del.className = "secondary";
     del.textContent = s.active === false ? "Reactivar" : "Ocultar";
-
     del.onclick = async () => {
-      await updateDoc(doc(db, "services", d.id), {
-        active: s.active === false
-      });
+      await updateDoc(doc(db, "services", d.id), { active: s.active === false });
       await loadServices();
       await loadAdmin();
     };
-
-    row.append(name, del);
+    row.append(del);
     $("adminServices").append(row);
   });
 }
