@@ -49,7 +49,7 @@ La última ejecución completa aprobó:
 - 16 pruebas de contrato de interfaz.
 - 12 pruebas de reglas de Firestore.
 - 37 pruebas de integración de Cloud Functions.
-- 65 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47890496582).
+- 65 pruebas en total, 0 fallos en la última ejecución aprobada (GitHub Actions run 47891129688).
 
 ## Despliegue
 
