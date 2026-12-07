@@ -50,8 +50,9 @@ service cloud.firestore {
     }
 
     match /bookings/{bookingId} {
-      allow read: if admin()
-        || (signedIn() && resource.data.userId == request.auth.uid);
+      // Los clientes consultan una vista filtrada mediante getMyBookings.
+      // La lectura directa queda reservada a administración para proteger campos internos.
+      allow read: if admin();
       // Las Cloud Functions crean reservas con Admin SDK tras validar servicio y horario.
       allow create: if false;
       allow update: if admin()
