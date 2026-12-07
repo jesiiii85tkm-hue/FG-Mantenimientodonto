@@ -174,6 +174,7 @@ const punctualBlocks = [
   { start: "14:00", end: "17:00", label: "14:00 a 17:00" }
 ];
 let selectedSlot = null;
+let availabilityRequestId = 0;
 const todayLocal = () => {
   const d = new Date();
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -193,6 +194,7 @@ $("serviceSelect").addEventListener("change", () => {
 $("bookingDate").addEventListener("change", loadAvailableSlots);
 
 async function loadAvailableSlots() {
+  const requestId = ++availabilityRequestId;
   selectedSlot = null;
   const date = $("bookingDate").value;
   const area = $("availableSlots");
@@ -212,6 +214,7 @@ async function loadAvailableSlots() {
       getDoc(doc(db, "scheduleExceptions", date + "_ALL")),
       Promise.all(punctualBlocks.map(block => getDoc(doc(db, "scheduleExceptions", date + "_" + block.start.replace(":", "")))))
     ]);
+    if (requestId !== availabilityRequestId || date !== $("bookingDate").value) return;
     const occupied = new Set(snap.docs.map(d => d.id));
     area.innerHTML = "";
     punctualBlocks.forEach((block, index) => {
@@ -231,6 +234,7 @@ async function loadAvailableSlots() {
       area.append(button);
     });
   } catch (e) {
+    if (requestId !== availabilityRequestId || date !== $("bookingDate").value) return;
     area.textContent = "No se pudo consultar la agenda. Podés enviar una solicitud para coordinación.";
   }
 }
