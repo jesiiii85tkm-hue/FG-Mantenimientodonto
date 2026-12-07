@@ -42,7 +42,9 @@ service cloud.firestore {
 
     // Bloqueos deterministas para impedir dos trabajos programados en la misma hora.
     match /programmedLocks/{lockId} {
-      allow read, create, update, delete: if admin();
+      allow read: if admin();
+      // Solo Cloud Functions (Admin SDK) puede crear o modificar estos bloqueos.
+      allow create, update, delete: if false;
     }
 
     match /bookings/{bookingId} {
@@ -50,7 +52,9 @@ service cloud.firestore {
         || (signedIn() && resource.data.userId == request.auth.uid);
       // Las Cloud Functions crean reservas con Admin SDK tras validar servicio y horario.
       allow create: if false;
-      allow update: if admin();
+      allow update: if admin()
+        && !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['confirmedDate', 'confirmedTime', 'coordinatedAt']);
       allow delete: if false;
     }
   }
