@@ -45,7 +45,8 @@ service cloud.firestore {
       allow read: if admin();
       // Solo Cloud Functions (Admin SDK) puede crear o modificar estos bloqueos.
       allow create, update: if false;
-      allow delete: if admin();
+      allow delete: if admin()
+        && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId)).data.status == 'Cancelada';
     }
 
     match /bookings/{bookingId} {
