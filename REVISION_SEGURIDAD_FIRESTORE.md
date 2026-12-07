@@ -27,7 +27,7 @@ La pantalla “Mis solicitudes” consume `getMyBookings`; no lee directamente `
 - `firebase.json` apunta a `firestore.rules`, que es el archivo que se probará y que utilizará Firebase al desplegar reglas.
 - `tests/firestore.rules.test.js` lee ese mismo archivo.
 - `tests/functions.integration.test.js` comprueba las funciones de reservas y la respuesta filtrada de `getMyBookings`.
-- GitHub Actions ejecuta comprobaciones de sintaxis y `npm run test:all` con Firebase Emulator Suite. La última ejecución aprobó **11 pruebas de interfaz, 11 pruebas de reglas y 32 pruebas de integración (54 en total, 0 fallos)**.
+- GitHub Actions ejecuta comprobaciones de sintaxis y `npm run test:all` con Firebase Emulator Suite. La última ejecución aprobó **12 pruebas de interfaz, 11 pruebas de reglas y 32 pruebas de integración (55 en total, 0 fallos)**.
 - Se retiraron los archivos de reglas duplicados/obsoletos para evitar que el emulador o un despliegue utilicen una política más permisiva.
 
 ## 4. Compatibilidad de operaciones administrativas
