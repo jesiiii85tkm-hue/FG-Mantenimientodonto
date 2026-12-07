@@ -209,3 +209,41 @@ test('consulta pública devuelve solo estado de bloques, sin motivos ni datos de
 test('consulta pública de disponibilidad requiere autenticación', async () => {
   await assert.rejects(call(getPunctualAvailability, { date: futureDate }, null), /Iniciá sesión/);
 });
+
+
+test('cliente recibe solo los campos públicos de sus solicitudes, nunca datos del técnico', async () => {
+  const { getMyBookings } = await import('../functions/index.js');
+  await db.collection('bookings').doc('mine').set({
+    userId: auth.uid,
+    serviceName: 'Cambio de manguera',
+    price: 180000,
+    status: 'Pendiente',
+    requestState: 'Confirmada',
+    operationalStatus: 'Asignado',
+    clinicName: 'Consultorio Test',
+    assignedTechnicianId: 'tech-private',
+    assignedTechnicianName: 'Técnico Confidencial',
+    phone: '1111111111',
+    email: 'private@example.test',
+    createdAt: new Date()
+  });
+  await db.collection('bookings').doc('other').set({
+    userId: 'another-user', serviceName: 'Otro servicio', price: 1
+  });
+
+  const result = await call(getMyBookings, {});
+  assert.equal(result.bookings.length, 1);
+  assert.equal(result.bookings[0].id, 'mine');
+  assert.equal(result.bookings[0].serviceName, 'Cambio de manguera');
+  assert.equal(result.bookings[0].price, 180000);
+  assert.equal(Object.hasOwn(result.bookings[0], 'assignedTechnicianName'), false);
+  assert.equal(Object.hasOwn(result.bookings[0], 'assignedTechnicianId'), false);
+  assert.equal(Object.hasOwn(result.bookings[0], 'phone'), false);
+  assert.equal(Object.hasOwn(result.bookings[0], 'email'), false);
+  assert.equal(JSON.stringify(result).includes('Técnico Confidencial'), false);
+});
+
+test('consulta de solicitudes requiere autenticación', async () => {
+  const { getMyBookings } = await import('../functions/index.js');
+  await assert.rejects(call(getMyBookings, {}, null), /Iniciá sesión/);
+});
