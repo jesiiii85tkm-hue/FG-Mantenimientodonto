@@ -426,15 +426,6 @@ exports.confirmProgrammedBooking = onCall(async request => {
       }
     }
 
-    const oldLegacyId = booking.confirmedDate && booking.confirmedTime
-      ? booking.confirmedDate + "_" + booking.confirmedTime.replace(":", "")
-      : "";
-    if (oldLegacyId && !oldSet.has(oldLegacyId)) {
-      const legacyRef = db.collection("programmedLocks").doc(oldLegacyId);
-      const legacyLock = await transaction.get(legacyRef);
-      if (legacyLock.exists && legacyLock.data().bookingId === bookingId) transaction.delete(legacyRef);
-    }
-
     transaction.update(bookingRef, {
       confirmedDate,
       confirmedTime,
