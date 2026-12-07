@@ -37,7 +37,7 @@ exports.reservePunctualSlot = onCall(async request => {
   const start = requiredText(input.start, "horario", 5);
   const end = BLOCKS[start];
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayInBuenosAires()) {
+  if (!validDate(date) || date < todayInBuenosAires()) {
     throw new HttpsError("invalid-argument", "La fecha debe ser válida y no puede estar en el pasado.");
   }
   if (!end || input.end !== end) {
@@ -131,8 +131,12 @@ exports.reservePunctualSlot = onCall(async request => {
 });
 
 function validDate(date) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date)
-    && !Number.isNaN(Date.parse(date + "T12:00:00Z"));
+  if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year
+    && parsed.getUTCMonth() === month - 1
+    && parsed.getUTCDate() === day;
 }
 
 exports.createBookingRequest = onCall(async request => {
