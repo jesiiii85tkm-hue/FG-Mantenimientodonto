@@ -129,3 +129,100 @@ exports.reservePunctualSlot = onCall(async request => {
     requestState: "Confirmada"
   };
 });
+
+function validDate(date) {
+  return /^\\d{4}-\\d{2}-\\d{2}$/.test(date)
+    && !Number.isNaN(Date.parse(date + "T12:00:00Z"));
+}
+
+exports.createBookingRequest = onCall(async request => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Iniciá sesión para enviar la solicitud.");
+  }
+
+  const input = request.data || {};
+  const serviceId = requiredText(input.serviceId, "servicio", 128);
+  const clientName = requiredText(input.clientName, "nombre", 120);
+  const clinicName = requiredText(input.clinicName, "consultorio", 160);
+  const phone = requiredText(input.phone, "teléfono", 40);
+  const province = requiredText(input.province, "zona", 40);
+  const location = requiredText(input.location, "localidad", 120);
+  const address = requiredText(input.address, "dirección", 200);
+  const mapsLink = typeof input.mapsLink === "string" ? input.mapsLink.trim().slice(0, 500) : "";
+  const details = typeof input.details === "string" ? input.details.trim().slice(0, 2000) : "";
+
+  if (!["CABA", "Conurbano bonaerense"].includes(province)) {
+    throw new HttpsError("invalid-argument", "La zona seleccionada no es válida.");
+  }
+  if (mapsLink && !/^https?:\\/\\//i.test(mapsLink)) {
+    throw new HttpsError("invalid-argument", "El enlace de ubicación no es válido.");
+  }
+
+  const serviceSnap = await db.collection("services").doc(serviceId).get();
+  if (!serviceSnap.exists || serviceSnap.data().active === false) {
+    throw new HttpsError("not-found", "El servicio ya no está disponible.");
+  }
+
+  const service = serviceSnap.data();
+  const scheduleType = service.scheduleType || "Puntual";
+  const bookingRef = db.collection("bookings").doc();
+  const baseBooking = {
+    userId: request.auth.uid,
+    email: request.auth.token.email || "",
+    clientName,
+    clinicName,
+    phone,
+    province,
+    location,
+    address,
+    mapsLink,
+    serviceId,
+    serviceName: String(service.name || "Servicio técnico").slice(0, 160),
+    price: Number(service.price) || 0,
+    scheduleType,
+    details,
+    status: "Pendiente",
+    createdAt: FieldValue.serverTimestamp()
+  };
+
+  if (scheduleType === "Programado") {
+    const requestedDate = requiredText(input.requestedDate, "fecha solicitada", 10);
+    const requestedTime = requiredText(input.requestedTime, "hora solicitada", 5);
+    if (!validDate(requestedDate) || requestedDate < todayInBuenosAires()) {
+      throw new HttpsError("invalid-argument", "La fecha solicitada debe ser válida y no puede estar en el pasado.");
+    }
+    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(requestedTime)
+      || requestedTime < "08:00" || requestedTime > "18:00") {
+      throw new HttpsError("invalid-argument", "La hora solicitada debe estar entre las 08:00 y las 18:00.");
+    }
+    if (requestedDate === todayInBuenosAires()) {
+      const now = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "America/Argentina/Buenos_Aires",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).format(new Date());
+      if (requestedTime <= now) {
+        throw new HttpsError("invalid-argument", "Elegí una hora posterior a la actual.");
+      }
+    }
+    await bookingRef.create({
+      ...baseBooking,
+      requestedDate,
+      requestedTime,
+      requestState: "Pendiente de confirmación"
+    });
+  } else if (scheduleType === "Puntual") {
+    await bookingRef.create({
+      ...baseBooking,
+      requestState: "Pendiente de coordinación"
+    });
+  } else {
+    throw new HttpsError("failed-precondition", "La modalidad de este servicio no está configurada.");
+  }
+
+  return {
+    bookingId: bookingRef.id,
+    requestState: scheduleType === "Programado"
+      ? "Pendiente de confirmación"
+      : "Pendiente de coordinación"
+  };
+});
