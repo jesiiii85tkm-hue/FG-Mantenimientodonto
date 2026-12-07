@@ -62,10 +62,12 @@ function bookingData(uid, overrides = {}) {
   };
 }
 
-test('cliente puede consultar disponibilidad mínima, pero no leer slots internos', async () => {
+test('cliente no puede leer disponibilidad interna ni slots; administración sí', async () => {
   const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
-  await assertSucceeds(getDoc(doc(clientDb, 'availability', '2030-01-10_0800')));
+  const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+  await assertFails(getDoc(doc(clientDb, 'availability', '2030-01-10_0800')));
   await assertFails(getDoc(doc(clientDb, 'slots', '2030-01-10_0800')));
+  await assertSucceeds(getDoc(doc(adminDb, 'availability', '2030-01-10_0800')));
 });
 
 test('cliente no puede crear directamente un slot ni disponibilidad ocupada', async () => {
