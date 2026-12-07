@@ -121,3 +121,10 @@ test('solicitud programada rechaza fecha y hora inválidas', async () => {
   }));
   assert.equal((await db.collection('bookings').get()).size, 0);
 });
+
+test('solicitud programada rechaza fechas inexistentes del calendario', async () => {
+  await assert.rejects(call(createBookingRequest, {
+    ...baseInput, serviceId: 'programado', requestedDate: '2099-02-31', requestedTime: '10:30'
+  }));
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
