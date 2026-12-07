@@ -18,7 +18,7 @@
   </a>
   <div class="top-actions">
     <nav class="top-links" aria-label="Navegación principal">
-      <a href="#catalog">Servicios</a>
+      <a href="#catalog" id="navCatalog">Servicios</a>
       <a href="#booking" id="navBooking">Reservas</a>
     </nav>
     <button id="logout" class="secondary hidden">Cerrar sesión</button>
@@ -178,6 +178,11 @@
 <script type="module" src="app.js"></script>
 <script>
   document.getElementById('heroCatalog')?.addEventListener('click', () => {
+    document.querySelector('[data-tab="catalog"]')?.click();
+    document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
+  });
+  document.getElementById('navCatalog')?.addEventListener('click', (e) => {
+    e.preventDefault();
     document.querySelector('[data-tab="catalog"]')?.click();
     document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
   });
