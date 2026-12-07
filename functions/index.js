@@ -355,7 +355,7 @@ exports.confirmProgrammedBooking = onCall(async request => {
     }
     const nextInterval = programmedInterval(confirmedDate, confirmedTime, durationMinutes);
     const nextIds = nextInterval.ids;
-    const oldDuration = Number(booking.durationMinutes) || 15;
+    const oldDuration = Number(booking.durationMinutes) || Number(serviceSnap.data().durationMinutes) || 15;
     const oldIds = booking.confirmedDate && booking.confirmedTime
       ? programmedInterval(booking.confirmedDate, booking.confirmedTime, oldDuration).ids
       : [];
@@ -374,6 +374,16 @@ exports.confirmProgrammedBooking = onCall(async request => {
       Promise.all(exceptionRefs.map(ref => transaction.get(ref))),
       transaction.get(db.collection("bookings").where("confirmedDate", "==", confirmedDate))
     ]);
+    const legacyServiceIds = [...new Set(legacySnap.docs
+      .filter(item => item.id !== bookingId && !Number(item.data().durationMinutes) && item.data().serviceId)
+      .map(item => item.data().serviceId))];
+    const legacyServiceSnaps = await Promise.all(legacyServiceIds.map(id =>
+      transaction.get(db.collection("services").doc(id))
+    ));
+    const legacyServiceDurations = new Map(legacyServiceIds.map((id, index) => [
+      id,
+      Number(legacyServiceSnaps[index].data()?.durationMinutes) || 15
+    ]));
 
     if (exceptionSnaps[0].exists) {
       throw new HttpsError("failed-precondition", "Ese día está bloqueado por FG.");
@@ -399,7 +409,7 @@ exports.confirmProgrammedBooking = onCall(async request => {
     for (const item of legacySnap.docs) {
       if (item.id === bookingId || item.data().status === "Cancelada"
         || item.data().scheduleType !== "Programado" || !item.data().confirmedTime) continue;
-      const legacyDuration = Number(item.data().durationMinutes) || 15;
+      const legacyDuration = Number(item.data().durationMinutes) || legacyServiceDurations.get(item.data().serviceId) || 15;
       const legacyStart = item.data().confirmedTime;
       const legacyInterval = programmedInterval(confirmedDate, legacyStart, legacyDuration);
       if (nextInterval.startMinute < legacyInterval.endMinute
