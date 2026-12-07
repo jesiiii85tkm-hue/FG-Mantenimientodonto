@@ -99,7 +99,7 @@ test("la administración permite configurar duración para cada servicio program
 });
 
 test("la agenda impide crear bloqueos de FG sobre trabajos programados", () => {
-  assert.match(app, /where\("date", "==", date\)/);
+  assert.match(app, /const lockRefs = ranges\.flatMap/);
   assert.match(app, /overlapsProgrammed/);
 });
 
