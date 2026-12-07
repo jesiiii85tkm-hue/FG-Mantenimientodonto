@@ -115,3 +115,14 @@ test("el cliente ve el horario completo de su trabajo programado confirmado", ()
   assert.match(functions, /confirmedEndTime: booking\.confirmedEndTime/);
   assert.match(app, /booking\.confirmedEndTime \? " a " \+ booking\.confirmedEndTime/);
 });
+
+test("la reprogramación administrativa de turnos puntuales respeta bloqueos programados", () => {
+  const start = app.indexOf('const reschedule = document.createElement("div")');
+  const end = app.indexOf('if (b.scheduleType === "Programado"', start);
+  assert.notEqual(start, -1, "No se encontró el control de reprogramación puntual");
+  assert.notEqual(end, -1, "No se encontró el final del control de reprogramación puntual");
+  const source = app.slice(start, end);
+  assert.match(source, /programmedLockIds\(newDate, newStart, 180\)/);
+  assert.match(source, /transaction\.get\(lockRef\)/);
+  assert.match(source, /programmedLockSnaps\.some\(lockSnap => lockSnap\.exists\(\)\)/);
+});
