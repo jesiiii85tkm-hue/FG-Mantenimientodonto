@@ -544,17 +544,32 @@ async function loadAdmin() {
       workflowSelect.append(option);
     });
     workflowSelect.value = b.operationalStatus || (b.status === "Cancelada" ? "Cancelado" : (b.assignedTechnicianId ? "Asignado" : "Pendiente"));
+    workflowSelect.disabled = b.status === "Cancelada";
     workflowSelect.onchange = async () => {
+      workflowSelect.disabled = true;
       try {
-        const changes = { operationalStatus: workflowSelect.value };
-        if (workflowSelect.value === "Cancelado") changes.status = "Cancelada";
-        await updateDoc(doc(db, "bookings", d.id), changes);
-        if (workflowSelect.value === "Cancelado" && b.slotId) await deleteDoc(doc(db, "slots", b.slotId));
+        if (workflowSelect.value === "Cancelado") {
+          await runTransaction(db, async transaction => {
+            const bookingRef = doc(db, "bookings", d.id);
+            const bookingSnap = await transaction.get(bookingRef);
+            if (!bookingSnap.exists()) throw new Error("La solicitud ya no existe.");
+            const latest = bookingSnap.data();
+            transaction.update(bookingRef, {
+              status: "Cancelada",
+              operationalStatus: "Cancelado",
+              requestState: "Cancelada"
+            });
+            if (latest.slotId) transaction.delete(doc(db, "slots", latest.slotId));
+          });
+        } else {
+          await updateDoc(doc(db, "bookings", d.id), { operationalStatus: workflowSelect.value });
+        }
         message("technicianMsg", "Estado actualizado.");
         await loadAdmin();
       } catch (e) {
         message("technicianMsg", "No se pudo actualizar el estado: " + e.message);
-        workflowSelect.value = b.operationalStatus || "Pendiente";
+        workflowSelect.value = b.operationalStatus || (b.status === "Cancelada" ? "Cancelado" : "Pendiente");
+        workflowSelect.disabled = b.status === "Cancelada";
       }
     };
     workflowLabel.append(workflowSelect);
