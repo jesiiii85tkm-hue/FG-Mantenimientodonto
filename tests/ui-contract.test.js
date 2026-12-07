@@ -2,11 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, app, functions] = await Promise.all([
+const [html, app, functions, firebaseConfig] = await Promise.all([
   readFile(new URL("../index.html", import.meta.url), "utf8"),
   readFile(new URL("../app.js", import.meta.url), "utf8"),
-  readFile(new URL("../functions/index.js", import.meta.url), "utf8")
+  readFile(new URL("../functions/index.js", import.meta.url), "utf8"),
+  readFile(new URL("../firebase.json", import.meta.url), "utf8")
 ]);
+const firebaseJson = JSON.parse(firebaseConfig);
 
 function matches(source, expression) {
   return [...source.matchAll(expression)].map(match => match[1]);
@@ -177,4 +179,16 @@ test("la solicitud programada valida el mismo rango y los mismos intervalos de 1
   assert.match(html, /id="requestedTime" type="time" min="08:00" max="17:45" step="900"/);
   assert.match(functions, /requestedTime < "08:00" \|\| requestedTime > "17:45"/);
   assert.match(functions, /Number\(requestedTime\.slice\(3\)\) % 15 !== 0/);
+});
+
+test("el modo de prueba conecta Auth, Firestore y Functions solo desde localhost", () => {
+  assert.match(app, /\["localhost", "127\.0\.0\.1"\]\.includes\(location\.hostname\)/);
+  assert.match(app, /new URLSearchParams\(location\.search\)\.get\("emulator"\) === "1"/);
+  assert.match(app, /connectAuthEmulator\(auth, "http:\/\/127\.0\.0\.1:9099"/);
+  assert.match(app, /connectFirestoreEmulator\(db, "127\.0\.0\.1", 8080\)/);
+  assert.match(app, /connectFunctionsEmulator\(functions, "127\.0\.0\.1", 5001\)/);
+  assert.match(app, /"serviceWorker" in navigator && !useEmulators/);
+  assert.equal(firebaseJson.emulators.auth.port, 9099);
+  assert.equal(firebaseJson.emulators.firestore.port, 8080);
+  assert.equal(firebaseJson.emulators.functions.port, 5001);
 });
