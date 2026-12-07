@@ -7,7 +7,7 @@
 - `bookings/{bookingId}`: reserva y datos de la solicitud. Lectura directa solo para administración.
 - `slots/{slotId}`: vínculo interno entre bloque y reserva. Acceso directo solo para administración.
 - `availability/{slotId}`: registro auxiliar de ocupación. Acceso directo solo para administración.
-- `programmedLocks/{lockId}`: bloqueo determinista de fecha/hora de un trabajo programado. Lectura administrativa; creación y actualización mediante Cloud Functions.
+- `programmedLocks/{lockId}`: bloqueo determinista por cada tramo de 15 minutos del intervalo de un trabajo programado. El ID sigue el formato `YYYY-MM-DD_HHmm`; cada documento conserva el `bookingId`, fecha, hora inicial del trabajo y duración. Lectura administrativa; creación y actualización mediante Cloud Functions.
 - `scheduleExceptions/{exceptionId}`: cierres administrativos por día o bloque.
 
 El cliente no lee directamente ninguna de estas colecciones. Consulta disponibilidad mediante `getPunctualAvailability`, que devuelve únicamente fecha, inicio, fin y estado de cada bloque. La función comprueba tanto `slots` como `availability`, además de las excepciones, por lo que los bloqueos existentes que estén solo en `slots` siguen considerándose ocupados.
@@ -39,8 +39,8 @@ La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No de
 - `firestore.rules` es el archivo configurado en `firebase.json`.
 - Los tests de reglas leen ese mismo archivo.
 - Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
-- Las Cloud Functions usan Admin SDK y validan autenticación, servicio, horario y disponibilidad antes de modificar los datos.
-- La suite aprobada incluye 8 pruebas de interfaz, 11 pruebas de reglas y 25 pruebas de integración de funciones (44 en total, 0 fallos).
+- Las Cloud Functions usan Admin SDK y validan autenticación, servicio, duración (15–600 minutos en múltiplos de 15), horario (inicio 08:00–17:45, final máximo 18:00), cierres y superposición de intervalos antes de confirmar. Los bloqueos de todos los tramos se escriben en una sola transacción.
+- La suite aprobada incluye 11 pruebas de interfaz, 11 pruebas de reglas y 32 pruebas de integración de funciones (54 en total, 0 fallos).
 
 ## Activación futura
 
