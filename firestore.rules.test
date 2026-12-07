@@ -40,6 +40,11 @@ service cloud.firestore {
       allow create, update, delete: if admin();
     }
 
+    // Bloqueos deterministas para impedir dos trabajos programados en la misma hora.
+    match /programmedLocks/{lockId} {
+      allow read, create, update, delete: if admin();
+    }
+
     match /bookings/{bookingId} {
       allow read: if admin()
         || (signedIn() && resource.data.userId == request.auth.uid);
