@@ -18,7 +18,7 @@ Aplicación web para que consultorios odontológicos consulten el catálogo de F
 - Gestión de técnicos y asignación interna de trabajos.
 - Agenda global de siete días, todos los días de la semana.
 - Bloqueos por fecha completa o por bloque horario.
-- Confirmación y reprogramación de trabajos programados con duración configurable y bloqueo integral por tramos de 15 minutos.
+- Confirmación y reprogramación de trabajos programados con duración configurable y bloqueo integral por tramos de 15 minutos, coordinado con reservas puntuales para impedir superposiciones.
 - Reprogramación y cancelación de reservas puntuales.
 - Estados operativos separados del estado de solicitud.
 
@@ -28,7 +28,7 @@ Aplicación web para que consultorios odontológicos consulten el catálogo de F
 - Bloques puntuales: 08:00–11:00, 11:00–14:00 y 14:00–17:00.
 - El tramo 17:00–18:00 queda como margen.
 - Instalación, desinstalación, modificación y mudanza se configuran como trabajos programados.
-- Los trabajos programados no ocupan agenda hasta que FG confirma fecha y hora. Cada servicio programado tiene duración configurable (15–600 minutos); el sistema impide superposiciones y permite turnos contiguos.
+- Los trabajos programados no ocupan agenda hasta que FG confirma fecha y hora. Cada servicio programado tiene duración configurable (15–600 minutos); el sistema impide superposiciones entre trabajos programados y turnos puntuales, y permite turnos contiguos.
 - La agenda es global; el técnico se asigna internamente.
 
 ## Arquitectura y seguridad
@@ -52,9 +52,9 @@ npm run test:all
 La suite usa Firebase Emulator Suite y contiene:
 - 12 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
-- 32 pruebas de integración de Cloud Functions.
+- 35 pruebas de integración de Cloud Functions.
 
-Última ejecución aprobada: 55 pruebas, 0 fallos. [Ver ejecución aprobada en GitHub Actions](https://github.com/jesiiii85tkm-hue/FG-Mantenimientodonto/actions/runs/47882116613).
+Última ejecución aprobada: 58 pruebas, 0 fallos. [Ver ejecución aprobada en GitHub Actions](https://github.com/jesiiii85tkm-hue/FG-Mantenimientodonto/actions/runs/47882750170).
 
 Auditoría de consistencia de agenda en emulador:
 
