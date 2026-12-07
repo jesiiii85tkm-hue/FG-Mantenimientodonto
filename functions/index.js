@@ -131,7 +131,7 @@ exports.reservePunctualSlot = onCall(async request => {
 });
 
 function validDate(date) {
-  return /^\\d{4}-\\d{2}-\\d{2}$/.test(date)
+  return /^\d{4}-\d{2}-\d{2}$/.test(date)
     && !Number.isNaN(Date.parse(date + "T12:00:00Z"));
 }
 
@@ -154,7 +154,7 @@ exports.createBookingRequest = onCall(async request => {
   if (!["CABA", "Conurbano bonaerense"].includes(province)) {
     throw new HttpsError("invalid-argument", "La zona seleccionada no es válida.");
   }
-  if (mapsLink && !/^https?:\\/\\//i.test(mapsLink)) {
+  if (mapsLink && !/^https?:\/\//i.test(mapsLink)) {
     throw new HttpsError("invalid-argument", "El enlace de ubicación no es válido.");
   }
 
@@ -191,7 +191,7 @@ exports.createBookingRequest = onCall(async request => {
     if (!validDate(requestedDate) || requestedDate < todayInBuenosAires()) {
       throw new HttpsError("invalid-argument", "La fecha solicitada debe ser válida y no puede estar en el pasado.");
     }
-    if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(requestedTime)
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime)
       || requestedTime < "08:00" || requestedTime > "18:00") {
       throw new HttpsError("invalid-argument", "La hora solicitada debe estar entre las 08:00 y las 18:00.");
     }
