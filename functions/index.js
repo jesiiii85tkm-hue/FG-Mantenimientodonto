@@ -240,3 +240,36 @@ exports.createBookingRequest = onCall(async request => {
       : "Pendiente de coordinación"
   };
 });
+
+
+// Devuelve solo estados públicos de los tres bloques; no expone reservas ni motivos internos.
+exports.getPunctualAvailability = onCall(async request => {
+  if (!request.auth) {
+    throw new HttpsError("unauthenticated", "Iniciá sesión para consultar horarios.");
+  }
+  const date = requiredText(request.data?.date, "fecha", 10);
+  if (!validDate(date) || date < todayInBuenosAires()) {
+    throw new HttpsError("invalid-argument", "La fecha debe ser válida y no puede estar en el pasado.");
+  }
+  const starts = Object.keys(BLOCKS);
+  const ids = starts.map(start => date + "_" + start.replace(":", ""));
+  const refs = [
+    db.collection("scheduleExceptions").doc(date + "_ALL"),
+    ...ids.map(id => db.collection("scheduleExceptions").doc(id)),
+    ...ids.map(id => db.collection("slots").doc(id)),
+    ...ids.map(id => db.collection("availability").doc(id))
+  ];
+  const snapshots = await db.getAll(...refs);
+  const dayClosed = snapshots[0].exists;
+  const blockExceptions = snapshots.slice(1, 4);
+  const slots = snapshots.slice(4, 7);
+  const availability = snapshots.slice(7, 10);
+  return {
+    date,
+    blocks: starts.map((start, index) => {
+      const closed = dayClosed || blockExceptions[index].exists;
+      const occupied = slots[index].exists || availability[index].exists;
+      return { start, end: BLOCKS[start], status: closed ? "closed" : occupied ? "occupied" : "available" };
+    })
+  };
+});
