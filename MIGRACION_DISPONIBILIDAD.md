@@ -92,5 +92,7 @@ Si se detecta un problema, detener nuevas reservas y volver al código/reglas pr
 
 - No se ha consultado ni modificado la base Firebase real.
 - No se conoce todavía el volumen ni la consistencia de los documentos existentes.
-- El repositorio no contiene actualmente `firebase.json` ni `package.json`; hay que preparar un entorno de pruebas antes de afirmar que las reglas fueron ejecutadas.
+- El repositorio ya contiene `firebase.json`, `package.json`, reglas aisladas de prueba y pruebas automatizadas para Firebase Emulator Suite.
+- Se agregó `scripts/audit-availability.js`: auditoría de solo lectura que exige el emulador y compara `slots`, `bookings` y `availability`, detectando relaciones inconsistentes y campos privados. Se ejecuta con `npm run audit:availability`.
+- La auditoría no migra, no crea ni modifica documentos. La migración real continúa pendiente de respaldo, inspección y autorización explícita.
 - Este documento no autoriza despliegues, migraciones ni cambios en producción.
