@@ -13,14 +13,16 @@ const firebaseConfig = {
   appId: "1:312006828969:web:1d67706e3317878fe71ab8"
 };
 
-const app = initializeApp(firebaseConfig);
+// El modo emulador solo se activa en localhost y nunca apunta al proyecto real.
+const useEmulators = ["localhost", "127.0.0.1"].includes(location.hostname)
+  && new URLSearchParams(location.search).get("emulator") === "1";
+const app = initializeApp(useEmulators
+  ? { ...firebaseConfig, projectId: "demo-fg-mantenimiento" }
+  : firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const functions = getFunctions(app);
 
-// El modo emulador solo se activa en localhost y nunca apunta al proyecto real.
-const useEmulators = ["localhost", "127.0.0.1"].includes(location.hostname)
-  && new URLSearchParams(location.search).get("emulator") === "1";
 if (useEmulators) {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
