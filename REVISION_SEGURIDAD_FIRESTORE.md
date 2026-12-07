@@ -27,12 +27,12 @@ La pantalla “Mis solicitudes” consume `getMyBookings`; no lee directamente `
 - `firebase.json` apunta a `firestore.rules`, que es el archivo que se probará y que utilizará Firebase al desplegar reglas.
 - `tests/firestore.rules.test.js` lee ese mismo archivo.
 - `tests/functions.integration.test.js` comprueba las funciones de reservas y la respuesta filtrada de `getMyBookings`.
-- GitHub Actions ejecuta comprobaciones de sintaxis y `npm run test:all` con Firebase Emulator Suite. La última ejecución aprobó **12 pruebas de interfaz, 11 pruebas de reglas y 36 pruebas de integración (59 en total, 0 fallos)**.
+- GitHub Actions ejecuta comprobaciones de sintaxis y `npm run test:all` con Firebase Emulator Suite. La última ejecución aprobó **15 pruebas de interfaz, 11 pruebas de reglas y 36 pruebas de integración (62 en total, 0 fallos)**.
 - Se retiraron los archivos de reglas duplicados/obsoletos para evitar que el emulador o un despliegue utilicen una política más permisiva.
 
 ## 4. Compatibilidad de operaciones administrativas
 
-La agenda administrativa continúa leyendo reservas, técnicos, slots y disponibilidad. Las actualizaciones de estado y asignación se permiten a administración. La cancelación puede actualizar la reserva y liberar su bloqueo en una transacción; las fechas confirmadas solo se modifican mediante `confirmProgrammedBooking`. La reprogramación de un turno puntual también consulta los bloqueos programados que intersectan el bloque de destino antes de confirmar el cambio.
+La agenda administrativa continúa leyendo reservas, técnicos, slots, disponibilidad y locks programados para representar correctamente los bloques ocupados. La creación de excepciones consulta candidatos previamente y los vuelve a verificar mediante lecturas de documentos dentro de la transacción del SDK web. Las actualizaciones de estado y asignación se permiten a administración. La cancelación puede actualizar la reserva y liberar su bloqueo en una transacción; las fechas confirmadas solo se modifican mediante `confirmProgrammedBooking`. La reprogramación de un turno puntual también consulta los bloqueos programados que intersectan el bloque de destino antes de confirmar el cambio.
 
 ## 5. Orden necesario para una futura publicación
 
