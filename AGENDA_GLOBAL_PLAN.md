@@ -33,7 +33,7 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 - La agenda cruza ambos tipos de trabajo: una reserva puntual no puede ocupar tramos con locks programados, y un trabajo programado no puede invadir un bloque puntual ya reservado. Las dos operaciones consultan los documentos compartidos dentro de transacciones para resolver carreras concurrentes.
 - Se validan los cierres de FG por día o por bloque contra el intervalo completo. La duración queda guardada en la reserva confirmada.
 - La reprogramación de un trabajo programado mueve el bloqueo en una transacción y libera el anterior.
-- La reprogramación de reservas puntuales valida el bloque anterior, el destino y las excepciones antes de mover el bloqueo en una transacción administrativa.
+- La reprogramación administrativa de reservas puntuales valida el bloque anterior, el destino, las excepciones y todos los locks programados de 15 minutos que intersectan el bloque completo de tres horas antes de mover el bloqueo en una transacción. Rechaza destinos que se superponen con trabajos programados.
 - La reprogramación y cancelación liberan todos los tramos anteriores cuando se verifica que pertenecen a esa reserva. Las reservas antiguas sin duración guardada usan la duración configurada en su servicio para detectar cruces.
 - La administración puede gestionar excepciones por día completo o por bloque; no se permite cerrar un tramo ya ocupado.
 - La asignación de técnicos y los estados operativos son internos de FG.
@@ -50,10 +50,10 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 ## Pruebas aprobadas
 
 La última ejecución completa de reservas y seguridad aprobó:
-- 12 pruebas de contrato de interfaz.
+- 13 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
 - 36 pruebas de integración de funciones.
-- 59 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
+- 60 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions (run 47884829636).
 
 ## Pendientes antes de publicar
 
