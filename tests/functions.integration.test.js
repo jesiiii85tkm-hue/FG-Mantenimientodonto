@@ -456,3 +456,42 @@ test('la confirmación programada respeta bloqueos de agenda de FG', async () =>
     bookingId: 'blocked-program', confirmedDate: futureDate, confirmedTime: '10:30'
   }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /bloqueo de agenda/);
 });
+
+
+test('reserva puntual rechaza un bloque que se superpone con un trabajo programado', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('programmed-first').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await call(confirmProgrammedBooking, {
+    bookingId: 'programmed-first', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } });
+  await assert.rejects(call(reservePunctualSlot, baseInput), /se superpone con un trabajo programado/);
+});
+
+test('confirmación programada rechaza un bloque puntual ya reservado', async () => {
+  const punctual = await call(reservePunctualSlot, baseInput);
+  assert.ok(punctual.slotId);
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('programmed-after').set({
+    userId: 'client-2', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  await assert.rejects(call(confirmProgrammedBooking, {
+    bookingId: 'programmed-after', confirmedDate: futureDate, confirmedTime: '10:30'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /turno puntual reservado/);
+});
+
+test('una reserva puntual y una programada concurrentes no pueden cruzarse', async () => {
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('programmed-race').set({
+    userId: 'client-2', serviceId: 'programado', scheduleType: 'Programado', status: 'Pendiente'
+  });
+  const outcomes = await Promise.allSettled([
+    call(reservePunctualSlot, baseInput, auth),
+    call(confirmProgrammedBooking, {
+      bookingId: 'programmed-race', confirmedDate: futureDate, confirmedTime: '10:30'
+    }, { uid: 'admin-1', token: { email: 'admin@example.test' } })
+  ]);
+  assert.equal(outcomes.filter(item => item.status === 'fulfilled').length, 1);
+  assert.equal(outcomes.filter(item => item.status === 'rejected').length, 1);
+});
