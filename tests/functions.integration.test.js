@@ -414,7 +414,7 @@ test('confirmación programada no permite que la duración supere las 18:00', as
   });
   await assert.rejects(call(confirmProgrammedBooking, {
     bookingId: 'late-job', confirmedDate: futureDate, confirmedTime: '16:30'
-  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /finalizar antes de las 18:00/);
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } }), /finalizar como máximo a las 18:00/);
 });
 
 test('confirmación programada exige duración configurada en el servicio', async () => {
@@ -508,4 +508,19 @@ test('la disponibilidad pública marca ocupado el bloque que cruza un trabajo pr
   assert.equal(result.blocks[0].status, 'occupied');
   assert.deepEqual(Object.keys(result.blocks[0]).sort(), ['end', 'start', 'status']);
   assert.equal(JSON.stringify(result).includes('private-programmed-booking'), false);
+});
+
+test('un trabajo programado puede terminar exactamente a las 18:00', async () => {
+  await db.collection('services').doc('programado').update({ durationMinutes: 15 });
+  await db.collection('admins').doc('admin-1').set({ active: true });
+  await db.collection('bookings').doc('finish-at-six').set({
+    userId: 'client-1', serviceId: 'programado', scheduleType: 'Programado',
+    status: 'Pendiente', requestState: 'Pendiente de confirmación'
+  });
+  await call(confirmProgrammedBooking, {
+    bookingId: 'finish-at-six', confirmedDate: futureDate, confirmedTime: '17:45'
+  }, { uid: 'admin-1', token: { email: 'admin@example.test' } });
+  const booking = (await db.collection('bookings').doc('finish-at-six').get()).data();
+  assert.equal(booking.confirmedEndTime, '18:00');
+  assert.equal((await db.collection('programmedLocks').doc(futureDate + '_1745').get()).exists, true);
 });
