@@ -278,23 +278,42 @@ exports.getPunctualAvailability = onCall(async request => {
   }
   const starts = Object.keys(BLOCKS);
   const ids = starts.map(start => date + "_" + start.replace(":", ""));
+  const lockRefsByBlock = starts.map(start => {
+    const startMinute = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
+    const end = BLOCKS[start];
+    const endMinute = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
+    const refs = [];
+    for (let minute = startMinute; minute < endMinute; minute += 15) {
+      const hh = String(Math.floor(minute / 60)).padStart(2, "0");
+      const mm = String(minute % 60).padStart(2, "0");
+      refs.push(db.collection("programmedLocks").doc(date + "_" + hh + mm));
+    }
+    return refs;
+  });
   const refs = [
     db.collection("scheduleExceptions").doc(date + "_ALL"),
     ...ids.map(id => db.collection("scheduleExceptions").doc(id)),
     ...ids.map(id => db.collection("slots").doc(id)),
-    ...ids.map(id => db.collection("availability").doc(id))
+    ...ids.map(id => db.collection("availability").doc(id)),
+    ...lockRefsByBlock.flat()
   ];
   const snapshots = await db.getAll(...refs);
   const dayClosed = snapshots[0].exists;
   const blockExceptions = snapshots.slice(1, 4);
   const slots = snapshots.slice(4, 7);
   const availability = snapshots.slice(7, 10);
+  let lockCursor = 10;
+  const programmedLocks = lockRefsByBlock.map(blockRefs => {
+    const blockSnaps = snapshots.slice(lockCursor, lockCursor + blockRefs.length);
+    lockCursor += blockRefs.length;
+    return blockSnaps;
+  });
   return {
     date,
     blocks: starts.map((start, index) => {
       const elapsed = date === todayInBuenosAires() && start <= timeInBuenosAires();
       const closed = dayClosed || blockExceptions[index].exists;
-      const occupied = slots[index].exists || availability[index].exists;
+      const occupied = slots[index].exists || availability[index].exists || programmedLocks[index].some(snap => snap.exists);
       return {
         start,
         end: BLOCKS[start],
