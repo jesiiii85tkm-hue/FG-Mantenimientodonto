@@ -48,6 +48,5 @@ Como las reglas nuevas bloquean la lectura directa de reservas por parte del cli
 ## 6. Pendientes antes de publicar
 
 - Completar una prueba integral visual en navegador con cuentas separadas de cliente y administrador.
-- Repetir la prueba integral visual en un entorno Firebase de prueba con cuentas separadas de cliente y administrador.
 - Verificar la operación completa de reprogramación y cancelación en la agenda antes de publicar.
 - Autorizar explícitamente cualquier despliegue o fusión a `main`.
