@@ -206,16 +206,22 @@ async function loadAvailableSlots() {
   }
   area.textContent = "Consultando disponibilidad…";
   try {
-    const snap = await getDocs(collection(db, "availability"));
+    const [snap, dayClosure, blockClosures] = await Promise.all([
+      getDocs(collection(db, "availability")),
+      getDoc(doc(db, "scheduleExceptions", date + "_ALL")),
+      Promise.all(punctualBlocks.map(block => getDoc(doc(db, "scheduleExceptions", date + "_" + block.start.replace(":", "")))))
+    ]);
     const occupied = new Set(snap.docs.map(d => d.id));
     area.innerHTML = "";
-    punctualBlocks.forEach(block => {
+    punctualBlocks.forEach((block, index) => {
       const id = date + "_" + block.start.replace(":", "");
+      const closed = dayClosure.exists() || blockClosures[index].exists();
+      const unavailable = occupied.has(id) || closed;
       const button = document.createElement("button");
       button.type = "button";
-      button.className = occupied.has(id) ? "secondary slot-button unavailable" : "slot-button";
-      button.textContent = occupied.has(id) ? block.label + " · Ocupado" : block.label;
-      button.disabled = occupied.has(id);
+      button.className = unavailable ? "secondary slot-button unavailable" : "slot-button";
+      button.textContent = closed ? block.label + " · No disponible" : occupied.has(id) ? block.label + " · Ocupado" : block.label;
+      button.disabled = unavailable;
       button.onclick = () => {
         selectedSlot = { id, date, ...block };
         area.querySelectorAll("button").forEach(b => b.classList.remove("selected"));
@@ -397,6 +403,52 @@ $("addService").onclick = async () => {
   }
 };
 
+
+$("addException").onclick = async () => {
+  if (!isAdmin) return;
+  const date = $("exceptionDate").value;
+  const block = $("exceptionBlock").value;
+  const reason = $("exceptionReason").value.trim();
+  if (!date || date < todayLocal()) {
+    message("exceptionMsg", "Elegí una fecha válida desde hoy.");
+    return;
+  }
+  if (!reason) {
+    message("exceptionMsg", "Indicá el motivo del bloqueo.");
+    return;
+  }
+  const ranges = block === "ALL"
+    ? [["0800", "08:00", "11:00"], ["1100", "11:00", "14:00"], ["1400", "14:00", "17:00"]]
+    : [["0800", "08:00", "11:00"], ["1100", "11:00", "14:00"], ["1400", "14:00", "17:00"]].filter(x => x[0] === block);
+  const ids = ranges.map(x => date + "_" + x[0]);
+  try {
+    await runTransaction(db, async transaction => {
+      const exceptionRef = doc(db, "scheduleExceptions", date + "_" + block);
+      const existingException = await transaction.get(exceptionRef);
+      if (existingException.exists()) throw new Error("Ese bloqueo ya existe.");
+      const slotRefs = ids.map(id => doc(db, "slots", id));
+      const slotSnaps = [];
+      for (const ref of slotRefs) slotSnaps.push(await transaction.get(ref));
+      if (slotSnaps.some(s => s.exists())) throw new Error("Hay una reserva en ese horario. Reprogramala o cancelala antes de bloquearlo.");
+      const range = ranges[0];
+      transaction.create(exceptionRef, {
+        date, block,
+        start: block === "ALL" ? "08:00" : range[1],
+        end: block === "ALL" ? "17:00" : range[2],
+        reason,
+        active: true,
+        createdBy: currentUser.uid,
+        createdAt: serverTimestamp()
+      });
+    });
+    $("exceptionReason").value = "";
+    message("exceptionMsg", "Bloqueo guardado. No se aceptarán reservas en ese horario.");
+    await loadAdmin();
+  } catch (e) {
+    message("exceptionMsg", "No se pudo crear el bloqueo: " + e.message);
+  }
+};
+
 // EQUIPO TÉCNICO (SOLO ADMINISTRACIÓN)
 $("addTechnician").onclick = async () => {
   if (!isAdmin) return;
@@ -462,6 +514,35 @@ async function loadAdmin() {
     const bookingsById = new Map(snap.docs.map(bookingDoc => [bookingDoc.id, bookingDoc.data()]));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
+    const exceptionsSnap = await getDocs(collection(db, "scheduleExceptions"));
+    const exceptionsById = new Map(exceptionsSnap.docs.map(x => [x.id, x.data()]));
+    const exceptionsArea = $("adminExceptions");
+    exceptionsArea.innerHTML = "";
+    exceptionsSnap.docs
+      .sort((x, y) => (x.data().date || "").localeCompare(y.data().date || ""))
+      .forEach(exceptionDoc => {
+        const ex = exceptionDoc.data();
+        const row = document.createElement("div");
+        row.className = "agenda-slot occupied";
+        const label = document.createElement("span");
+        label.textContent = (ex.date || "") + " · " + (ex.block === "ALL" ? "Día completo" : ex.start + "–" + ex.end) + " · " + (ex.reason || "Sin motivo");
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "secondary";
+        remove.textContent = "Quitar bloqueo";
+        remove.onclick = async () => {
+          remove.disabled = true;
+          try {
+            await deleteDoc(doc(db, "scheduleExceptions", exceptionDoc.id));
+            await loadAdmin();
+          } catch (e) {
+            message("exceptionMsg", "No se pudo quitar el bloqueo: " + e.message);
+            remove.disabled = false;
+          }
+        };
+        row.append(label, remove);
+        exceptionsArea.append(row);
+      });
     for (let offset = 0; offset < 7; offset++) {
       const day = new Date(today);
       day.setDate(today.getDate() + offset);
@@ -474,8 +555,9 @@ async function loadAdmin() {
       [["0800","08:00","11:00"],["1100","11:00","14:00"],["1400","14:00","17:00"]].forEach(([key,start,end]) => {
         const slotId = dateKey + "_" + key;
         const slot = slotsById.get(slotId);
+        const closed = exceptionsById.has(dateKey + "_ALL") || exceptionsById.has(slotId);
         const line = document.createElement("div");
-        line.className = "agenda-slot " + (slot ? "occupied" : "free");
+        line.className = "agenda-slot " + (slot || closed ? "occupied" : "free");
         const time = document.createElement("b");
         time.textContent = start + "–" + end;
         const state = document.createElement("span");
@@ -483,6 +565,8 @@ async function loadAdmin() {
           const booking = bookingsById.get(slot.bookingId);
           state.textContent = booking ? "Reservado · " + (booking.clientName || booking.clinicName || "Cliente") : "Ocupado";
           if (booking && booking.assignedTechnicianName) state.textContent += " · " + booking.assignedTechnicianName;
+        } else if (closed) {
+          state.textContent = "Bloqueado por FG";
         } else {
           state.textContent = "Disponible";
         }
