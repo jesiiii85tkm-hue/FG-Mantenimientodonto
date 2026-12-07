@@ -80,6 +80,14 @@ exports.reservePunctualSlot = onCall(async request => {
   const availabilityRef = db.collection("availability").doc(slotId);
   const dayExceptionRef = db.collection("scheduleExceptions").doc(date + "_ALL");
   const blockExceptionRef = db.collection("scheduleExceptions").doc(slotId);
+  const blockStartMinute = Number(start.slice(0, 2)) * 60 + Number(start.slice(3));
+  const blockEndMinute = Number(end.slice(0, 2)) * 60 + Number(end.slice(3));
+  const programmedLockRefs = [];
+  for (let minute = blockStartMinute; minute < blockEndMinute; minute += 15) {
+    const hh = String(Math.floor(minute / 60)).padStart(2, "0");
+    const mm = String(minute % 60).padStart(2, "0");
+    programmedLockRefs.push(db.collection("programmedLocks").doc(date + "_" + hh + mm));
+  }
 
   await db.runTransaction(async transaction => {
     const serviceSnap = await transaction.get(serviceRef);
@@ -87,6 +95,7 @@ exports.reservePunctualSlot = onCall(async request => {
     const availabilitySnap = await transaction.get(availabilityRef);
     const dayExceptionSnap = await transaction.get(dayExceptionRef);
     const blockExceptionSnap = await transaction.get(blockExceptionRef);
+    const programmedLockSnaps = await Promise.all(programmedLockRefs.map(ref => transaction.get(ref)));
 
     if (!serviceSnap.exists || serviceSnap.data().active === false) {
       throw new HttpsError("not-found", "El servicio ya no está disponible.");
@@ -100,6 +109,9 @@ exports.reservePunctualSlot = onCall(async request => {
     }
     if (slotSnap.exists || availabilitySnap.exists) {
       throw new HttpsError("already-exists", "Ese horario acaba de ser ocupado. Elegí otro bloque.");
+    }
+    if (programmedLockSnaps.some(snap => snap.exists)) {
+      throw new HttpsError("already-exists", "Ese bloque se superpone con un trabajo programado. Elegí otro horario.");
     }
 
     const booking = {
@@ -377,10 +389,26 @@ exports.confirmProgrammedBooking = onCall(async request => {
       db.collection("scheduleExceptions").doc(confirmedDate + "_1100"),
       db.collection("scheduleExceptions").doc(confirmedDate + "_1400")
     ];
-    const [lockSnaps, exceptionSnaps, legacySnap] = await Promise.all([
+    const punctualRanges = [
+      { start: "08:00", startMinute: 480, endMinute: 660 },
+      { start: "11:00", startMinute: 660, endMinute: 840 },
+      { start: "14:00", startMinute: 840, endMinute: 1020 }
+    ];
+    const overlappingPunctualRanges = punctualRanges.filter(range =>
+      nextInterval.startMinute < range.endMinute && nextInterval.endMinute > range.startMinute
+    );
+    const punctualSlotRefs = overlappingPunctualRanges.map(range =>
+      db.collection("slots").doc(confirmedDate + "_" + range.start.replace(":", ""))
+    );
+    const punctualAvailabilityRefs = overlappingPunctualRanges.map(range =>
+      db.collection("availability").doc(confirmedDate + "_" + range.start.replace(":", ""))
+    );
+    const [lockSnaps, exceptionSnaps, legacySnap, punctualSlotSnaps, punctualAvailabilitySnaps] = await Promise.all([
       Promise.all(lockRefs.map(ref => transaction.get(ref))),
       Promise.all(exceptionRefs.map(ref => transaction.get(ref))),
-      transaction.get(db.collection("bookings").where("confirmedDate", "==", confirmedDate))
+      transaction.get(db.collection("bookings").where("confirmedDate", "==", confirmedDate)),
+      Promise.all(punctualSlotRefs.map(ref => transaction.get(ref))),
+      Promise.all(punctualAvailabilityRefs.map(ref => transaction.get(ref)))
     ]);
     const legacyServiceIds = [...new Set(legacySnap.docs
       .filter(item => item.id !== bookingId && !Number(item.data().durationMinutes) && item.data().serviceId)
@@ -404,6 +432,10 @@ exports.confirmProgrammedBooking = onCall(async request => {
     if (exceptionRanges.some(range => exceptionSnaps[range.index].exists
       && nextInterval.startMinute < range.end && nextInterval.endMinute > range.start)) {
       throw new HttpsError("failed-precondition", "El horario se superpone con un bloqueo de agenda de FG.");
+    }
+    if (punctualSlotSnaps.some(snap => snap.exists)
+      || punctualAvailabilitySnaps.some(snap => snap.exists)) {
+      throw new HttpsError("already-exists", "El horario se superpone con un turno puntual reservado.");
     }
 
     const lockById = new Map(allIds.map((id, index) => [id, lockSnaps[index]]));
