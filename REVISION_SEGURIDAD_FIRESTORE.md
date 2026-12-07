@@ -32,7 +32,7 @@ La pantalla “Mis solicitudes” consume `getMyBookings`; no lee directamente `
 
 ## 4. Compatibilidad de operaciones administrativas
 
-La agenda administrativa continúa leyendo reservas, técnicos, slots y disponibilidad. Las actualizaciones de estado y asignación se permiten a administración. La cancelación puede actualizar la reserva y liberar su bloqueo en una transacción; las fechas confirmadas solo se modifican mediante `confirmProgrammedBooking`.
+La agenda administrativa continúa leyendo reservas, técnicos, slots y disponibilidad. Las actualizaciones de estado y asignación se permiten a administración. La cancelación puede actualizar la reserva y liberar su bloqueo en una transacción; las fechas confirmadas solo se modifican mediante `confirmProgrammedBooking`. La reprogramación de un turno puntual también consulta los bloqueos programados que intersectan el bloque de destino antes de confirmar el cambio.
 
 ## 5. Orden necesario para una futura publicación
 
