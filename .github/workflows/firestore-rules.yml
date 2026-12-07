@@ -48,7 +48,7 @@ jobs:
           java-version: 21
 
       - name: Instalar dependencias
-        run: npm install
+        run: npm install --no-audit --no-fund
 
       - name: Verificar sintaxis de la aplicación web (módulo ES)
         run: node --input-type=module --check < app.js
@@ -57,7 +57,7 @@ jobs:
         run: node --check functions/index.js
 
       - name: Instalar dependencias de funciones
-        run: npm install --prefix functions
+        run: npm install --prefix functions --no-audit --no-fund
 
       - name: Ejecutar pruebas de reglas e integración
         run: npm run test:all
