@@ -810,6 +810,71 @@ async function loadAdmin() {
       el.append(reschedule);
     }
 
+    if (b.scheduleType === "Programado" && b.status !== "Cancelada") {
+      const coordination = document.createElement("div");
+      coordination.className = "assignment";
+      const dateLabel = document.createElement("label");
+      dateLabel.textContent = "Fecha acordada";
+      const dateInput = document.createElement("input");
+      dateInput.type = "date";
+      dateInput.min = todayLocal();
+      dateInput.value = b.confirmedDate || b.requestedDate || "";
+      dateLabel.append(dateInput);
+      const timeLabel = document.createElement("label");
+      timeLabel.textContent = "Hora acordada";
+      const timeInput = document.createElement("input");
+      timeInput.type = "time";
+      timeInput.min = "08:00";
+      timeInput.max = "18:00";
+      timeInput.value = b.confirmedTime || b.requestedTime || "";
+      timeLabel.append(timeInput);
+      const confirmButton = document.createElement("button");
+      confirmButton.type = "button";
+      confirmButton.textContent = b.requestState === "Confirmada" ? "Actualizar coordinación" : "Confirmar fecha y hora";
+      confirmButton.onclick = async () => {
+        const confirmedDate = dateInput.value;
+        const confirmedTime = timeInput.value;
+        if (!confirmedDate || !confirmedTime) {
+          message("technicianMsg", "Indicá la fecha y hora acordadas.");
+          return;
+        }
+        if (confirmedDate < todayLocal()) {
+          message("technicianMsg", "La fecha acordada no puede estar en el pasado.");
+          return;
+        }
+        if (confirmedTime < "08:00" || confirmedTime > "18:00") {
+          message("technicianMsg", "La hora acordada debe estar entre las 08:00 y las 18:00.");
+          return;
+        }
+        confirmButton.disabled = true;
+        try {
+          await runTransaction(db, async transaction => {
+            const bookingRef = doc(db, "bookings", d.id);
+            const latestSnap = await transaction.get(bookingRef);
+            if (!latestSnap.exists()) throw new Error("La solicitud ya no existe.");
+            const latest = latestSnap.data();
+            if (latest.status === "Cancelada" || latest.scheduleType !== "Programado") {
+              throw new Error("La solicitud ya no se puede coordinar.");
+            }
+            transaction.update(bookingRef, {
+              confirmedDate,
+              confirmedTime,
+              requestState: "Confirmada",
+              operationalStatus: latest.operationalStatus || "Confirmado",
+              coordinatedAt: serverTimestamp()
+            });
+          });
+          message("technicianMsg", "Fecha y hora confirmadas. No se ocupó un bloque puntual de la agenda.");
+          await loadAdmin();
+        } catch (e) {
+          message("technicianMsg", "No se pudo confirmar la coordinación: " + e.message);
+          confirmButton.disabled = false;
+        }
+      };
+      coordination.append(dateLabel, timeLabel, confirmButton);
+      el.append(coordination);
+    }
+
     if (b.mapsLink) {
       const maps = document.createElement("a");
       maps.href = b.mapsLink;
