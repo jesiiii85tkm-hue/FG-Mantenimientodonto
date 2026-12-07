@@ -482,7 +482,42 @@ async function loadAdmin() {
 
     const status = document.createElement("span");
     status.className = "status";
-    status.textContent = `Estado: ${b.requestState || b.status}`;
+    status.textContent = `Solicitud: ${b.requestState || b.status}`;
+
+    const workflow = document.createElement("div");
+    workflow.className = "assignment";
+    const workflowLabel = document.createElement("label");
+    workflowLabel.textContent = "Estado del trabajo";
+    const workflowSelect = document.createElement("select");
+    [
+      ["Pendiente", "Pendiente"],
+      ["Confirmado", "Confirmado"],
+      ["Asignado", "Asignado"],
+      ["En curso", "En curso"],
+      ["Finalizado", "Finalizado"],
+      ["Cancelado", "Cancelado"]
+    ].forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      workflowSelect.append(option);
+    });
+    workflowSelect.value = b.operationalStatus || (b.status === "Cancelada" ? "Cancelado" : (b.assignedTechnicianId ? "Asignado" : "Pendiente"));
+    workflowSelect.onchange = async () => {
+      try {
+        const changes = { operationalStatus: workflowSelect.value };
+        if (workflowSelect.value === "Cancelado") changes.status = "Cancelada";
+        await updateDoc(doc(db, "bookings", d.id), changes);
+        if (workflowSelect.value === "Cancelado" && b.slotId) await deleteDoc(doc(db, "slots", b.slotId));
+        message("technicianMsg", "Estado actualizado.");
+        await loadAdmin();
+      } catch (e) {
+        message("technicianMsg", "No se pudo actualizar el estado: " + e.message);
+        workflowSelect.value = b.operationalStatus || "Pendiente";
+      }
+    };
+    workflowLabel.append(workflowSelect);
+    workflow.append(workflowLabel);
 
     const assignment = document.createElement("div");
     assignment.className = "assignment";
@@ -509,6 +544,7 @@ async function loadAdmin() {
           assignedTechnicianName: tech ? tech.name : ""
         });
         message("technicianMsg", tech ? "Trabajo asignado a " + tech.name + "." : "Asignación quitada.");
+        await loadAdmin();
       } catch (e) {
         message("technicianMsg", "No se pudo guardar la asignación: " + e.message);
         select.value = b.assignedTechnicianId || "";
@@ -516,7 +552,7 @@ async function loadAdmin() {
     };
     assignedLabel.append(select);
     assignment.append(assignedLabel);
-    el.append(title, info, status, assignment);
+    el.append(title, info, status, workflow, assignment);
 
     const schedule = document.createElement("p");
     schedule.className = "muted small";
