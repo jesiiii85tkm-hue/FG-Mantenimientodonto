@@ -818,8 +818,7 @@ async function loadAdmin() {
         const newStart = blockSelect.value;
         const targetBlock = punctualBlocks.find(x => x.start === newStart);
         if (newDate === todayLocal() && targetBlock) {
-          const now = new Date();
-          const currentTime = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+          const currentTime = buenosAiresDateTime().time;
           if (targetBlock.start <= currentTime) {
             moveMessage.textContent = "No se puede reprogramar para un bloque que ya comenzó o pasó hoy.";
             return;
