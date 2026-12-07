@@ -1,11 +1,14 @@
-// PROPUESTA — NO DESPLEGAR SIN REVISIÓN Y AUTORIZACIÓN
+// PROPUESTA DE PRODUCCIÓN — NO DESPLEGAR SIN REVISIÓN FINAL Y AUTORIZACIÓN.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function signedIn() {
+      return request.auth != null;
+    }
+
     function admin() {
-      return signedIn() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     match /admins/{uid} {
@@ -18,24 +21,30 @@ service cloud.firestore {
       allow create, update, delete: if admin();
     }
 
-    // El plantel y sus datos son exclusivamente administrativos.
     match /technicians/{technicianId} {
       allow read, create, update, delete: if admin();
     }
 
+    match /scheduleExceptions/{exceptionId} {
+      allow read, create, update, delete: if admin();
+    }
+
+    // Los vínculos internos de reserva nunca se exponen a clientes.
     match /slots/{slotId} {
+      allow read, create, update, delete: if admin();
+    }
+
+    // El cliente solo consulta disponibilidad mínima; las funciones confiables escriben.
+    match /availability/{slotId} {
       allow read: if signedIn();
-      allow create: if signedIn()
-        && request.resource.data.bookingUser == request.auth.uid;
-      allow delete: if admin();
-      allow update: if false;
+      allow create, update, delete: if admin();
     }
 
     match /bookings/{bookingId} {
-      allow read: if admin() || (signedIn() && resource.data.userId == request.auth.uid);
-      allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == "Pendiente";
+      allow read: if admin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+      // Las Cloud Functions crean reservas con Admin SDK tras validar servicio y horario.
+      allow create: if false;
       allow update: if admin();
       allow delete: if false;
     }
