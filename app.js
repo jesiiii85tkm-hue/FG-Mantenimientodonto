@@ -20,6 +20,7 @@ const $ = id => document.getElementById(id);
 let currentUser = null;
 let isAdmin = false;
 let servicesCache = [];
+let techniciansCache = [];
 
 function message(id, value) {
   $(id).textContent = value;
@@ -402,6 +403,54 @@ $("addService").onclick = async () => {
   }
 };
 
+// EQUIPO TÉCNICO (SOLO ADMINISTRACIÓN)
+$("addTechnician").onclick = async () => {
+  if (!isAdmin) return;
+  const name = $("newTechnicianName").value.trim();
+  if (!name) { message("technicianMsg", "Ingresá el nombre del técnico."); return; }
+  try {
+    await addDoc(collection(db, "technicians"), { name, active: true, createdAt: serverTimestamp() });
+    $("newTechnicianName").value = "";
+    message("technicianMsg", "Técnico agregado.");
+    await loadTechnicians();
+    await loadAdmin();
+  } catch (e) { message("technicianMsg", "No se pudo agregar. Revisá las reglas de Firebase: " + e.message); }
+};
+
+async function loadTechnicians() {
+  if (!isAdmin) return;
+  const area = $("adminTechnicians");
+  area.textContent = "Cargando técnicos…";
+  try {
+    const snap = await getDocs(collection(db, "technicians"));
+    techniciansCache = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      .sort((a, b) => (a.name || "").localeCompare(b.name || "", "es"));
+    area.innerHTML = "";
+    if (!techniciansCache.length) { area.textContent = "Todavía no hay técnicos cargados."; return; }
+    techniciansCache.forEach(t => {
+      const row = document.createElement("div");
+      row.className = "booking";
+      const label = document.createElement("b");
+      label.textContent = t.name + (t.active === false ? " · Inactivo" : " · Activo");
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "secondary";
+      toggle.textContent = t.active === false ? "Reactivar" : "Desactivar";
+      toggle.onclick = async () => {
+        try {
+          await updateDoc(doc(db, "technicians", t.id), { active: t.active === false });
+          await loadTechnicians();
+          await loadAdmin();
+        } catch (e) { message("technicianMsg", "No se pudo actualizar: " + e.message); }
+      };
+      row.append(label, toggle);
+      area.append(row);
+    });
+  } catch (e) {
+    area.textContent = "No se pudo leer el equipo técnico. Falta habilitar reglas exclusivas para administradores.";
+  }
+}
+
 // PANEL DE ADMINISTRACIÓN
 async function loadAdmin() {
   if (!isAdmin) return;
@@ -434,7 +483,40 @@ async function loadAdmin() {
     status.className = "status";
     status.textContent = `Estado: ${b.requestState || b.status}`;
 
-    el.append(title, info, status);
+    el.append(title, info, status, assignment);
+
+    const assignment = document.createElement("div");
+    assignment.className = "assignment";
+    const assignedLabel = document.createElement("label");
+    assignedLabel.textContent = "Técnico asignado";
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Asignar técnico a " + (b.clientName || "solicitud"));
+    const empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = "Sin asignar";
+    select.append(empty);
+    techniciansCache.filter(t => t.active !== false || t.id === b.assignedTechnicianId).forEach(t => {
+      const option = document.createElement("option");
+      option.value = t.id;
+      option.textContent = t.name + (t.active === false ? " (inactivo)" : "");
+      select.append(option);
+    });
+    select.value = b.assignedTechnicianId || "";
+    select.onchange = async () => {
+      const tech = techniciansCache.find(t => t.id === select.value);
+      try {
+        await updateDoc(doc(db, "bookings", d.id), {
+          assignedTechnicianId: tech ? tech.id : "",
+          assignedTechnicianName: tech ? tech.name : ""
+        });
+        message("technicianMsg", tech ? "Trabajo asignado a " + tech.name + "." : "Asignación quitada.");
+      } catch (e) {
+        message("technicianMsg", "No se pudo guardar la asignación: " + e.message);
+        select.value = b.assignedTechnicianId || "";
+      }
+    };
+    assignedLabel.append(select);
+    assignment.append(assignedLabel);
 
     if (b.mapsLink) {
       const maps = document.createElement("a");
