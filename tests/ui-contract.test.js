@@ -151,3 +151,16 @@ test("la creación de bloqueos no usa consultas dentro de transacciones del SDK 
   assert.match(source, /transaction\.get\(doc\(db, "services"/);
   assert.doesNotMatch(source, /transaction\.get\(\s*query\(/);
 });
+
+test("la agenda administrativa refleja los bloqueos de trabajos programados y la zona horaria de Buenos Aires", () => {
+  const start = app.indexOf("async function loadAdmin()");
+  const end = app.indexOf('$("adminBookings").innerHTML', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const source = app.slice(start, end);
+  assert.match(source, /getDocs\(collection\(db, "programmedLocks"\)\)/);
+  assert.match(source, /programmedLockIdsSet\.has/);
+  assert.match(source, /legacyProgrammed/);
+  assert.match(source, /timeZone: "America\/Argentina\/Buenos_Aires"/);
+  assert.match(source, /day\.setUTCDate/);
+});
