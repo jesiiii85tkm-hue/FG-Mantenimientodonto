@@ -49,3 +49,52 @@ La clasificación de cada servicio del catálogo debe respetar esta separación.
 ## Restricción de publicación
 
 Todo desarrollo permanece en la rama fix/formulario-reservas. No fusionar con main, publicar GitHub Pages ni desplegar reglas de Firebase sin autorización explícita.
+
+## Diseño propuesto para excepciones y reprogramaciones
+
+Esta sección define el comportamiento esperado; todavía no habilita controles ni escrituras en la aplicación.
+
+### Calendario semanal y excepciones por fecha
+
+- La disponibilidad ordinaria se calcula con el horario general acordado: todos los días, 08:00–18:00.
+- Una excepción debe prevalecer sobre el horario ordinario únicamente en la fecha y el tramo indicados.
+- Tipos previstos: cierre de día completo, cierre de uno o más bloques puntuales, y habilitación extraordinaria de un bloque en una fecha concreta.
+- Cada excepción debe guardar fecha, tipo, tramo horario cuando corresponda, motivo, administrador que la registró y fecha de creación.
+- Una excepción no debe borrar ni cancelar reservas existentes. Si el horario ya tiene una reserva, el sistema debe advertirlo y exigir que FG resuelva esa reserva antes de confirmar el cierre.
+- Los trabajos programados siguen siendo solicitudes sujetas a confirmación; no deben bloquear bloques puntuales por el solo hecho de haber sido solicitados.
+- Los pedidos pendientes de coordinación tampoco ocupan bloques.
+
+### Reprogramación segura
+
+- La reprogramación la realiza exclusivamente la administración FG.
+- Antes de mover una reserva, se debe comprobar que el nuevo bloque sea válido, esté dentro del horario y no esté ocupado ni cerrado por una excepción.
+- El cambio de reserva, la creación del nuevo bloqueo y la liberación del bloqueo anterior deben realizarse en una única transacción de Firestore.
+- Si cualquiera de esas operaciones falla, la transacción completa debe cancelarse: la reserva conserva el horario anterior.
+- No se debe permitir reactivar desde el selector de estado una reserva cancelada. Para recuperarla, FG deberá crear una nueva solicitud o usar un procedimiento administrativo explícito y auditado.
+- Una reserva cancelada libera su bloque en la misma transacción que registra la cancelación.
+
+### Seguridad y privacidad que deben resolverse antes de activar
+
+- Las reglas actuales permiten que una persona autenticada cree un documento en `slots` con su propio UID, pero no verifican por sí solas que ese bloqueo corresponda a una reserva válida creada en la misma operación. Esto debe corregirse con reglas que validen la relación entre reserva y bloque mediante el estado posterior de la transacción (`getAfter()`) y comprobaciones de campos.
+- La regla actual de lectura de `slots` permite a cualquier usuario autenticado leer todos sus documentos, incluidos identificadores internos y UID de clientes. Antes de producción debe separarse la disponibilidad pública de los datos internos de reservas, o limitarse estrictamente qué campos puede consultar cada usuario.
+- La colección `technicians` debe quedar disponible únicamente para administradores.
+- Las reglas deben contemplar expresamente las operaciones administrativas de reprogramación y excepciones, sin permitir que un cliente cree, mueva o elimine bloqueos de terceros.
+- No alcanza con ocultar botones en la interfaz: toda restricción debe estar impuesta también por reglas de Firestore.
+
+### Modelo de datos a evaluar (no creado en Firebase)
+
+- `scheduleExceptions/{exceptionId}`: fecha, tipo, horaInicio/horaFin si aplica, motivo, activo, createdAt y createdBy.
+- Para disponibilidad consultable por clientes, evaluar una representación mínima separada que exponga solo fecha, bloque y disponibilidad, sin UID, nombre, teléfono, dirección ni ID de reserva.
+- Mantener los datos completos de reservas y asignaciones en colecciones protegidas para administración y para el titular de cada solicitud.
+
+### Criterios de aceptación antes de publicar
+
+1. Dos clientes que intentan reservar el mismo bloque simultáneamente: solo uno puede confirmarlo.
+2. Una solicitud sin disponibilidad no crea ni ocupa un bloque.
+3. Un trabajo programado no ocupa un bloque hasta que FG lo confirme y asigne uno.
+4. No se puede reservar un bloque cerrado por excepción.
+5. No se puede cerrar un bloque que ya tenga reserva sin resolverla primero.
+6. Si falla una reprogramación, el bloqueo anterior permanece intacto.
+7. Cancelar libera el bloque una sola vez y deja la reserva cancelada.
+8. Un cliente no puede leer datos personales de otros clientes ni administrar técnicos o excepciones.
+
