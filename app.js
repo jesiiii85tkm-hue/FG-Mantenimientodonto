@@ -19,6 +19,7 @@ const db = getFirestore(app);
 const functions = getFunctions(app);
 const reservePunctualSlot = httpsCallable(functions, "reservePunctualSlot");
 const createBookingRequest = httpsCallable(functions, "createBookingRequest");
+const confirmProgrammedBooking = httpsCallable(functions, "confirmProgrammedBooking");
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
@@ -942,68 +943,10 @@ async function loadAdmin() {
         }
         confirmButton.disabled = true;
         try {
-          await runTransaction(db, async transaction => {
-            const bookingRef = doc(db, "bookings", d.id);
-            const latestSnap = await transaction.get(bookingRef);
-            if (!latestSnap.exists()) throw new Error("La solicitud ya no existe.");
-            const latest = latestSnap.data();
-            if (latest.status === "Cancelada" || latest.scheduleType !== "Programado") {
-              throw new Error("La solicitud ya no se puede coordinar.");
-            }
-            // Evita que una segunda sesión sobrescriba una coordinación modificada
-            // desde que se cargó esta tarjeta del panel.
-            if ((latest.confirmedDate || "") !== (b.confirmedDate || "") ||
-                (latest.confirmedTime || "") !== (b.confirmedTime || "")) {
-              throw new Error("Otro administrador modificó esta coordinación. Actualizá el panel antes de continuar.");
-            }
-            const lockId = confirmedDate + "_" + confirmedTime.replace(":", "");
-            const newLockRef = doc(db, "programmedLocks", lockId);
-            const oldLockId = latest.confirmedDate && latest.confirmedTime
-              ? latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "")
-              : "";
-            const oldLockRef = oldLockId ? doc(db, "programmedLocks", oldLockId) : null;
-            const newLockSnap = await transaction.get(newLockRef);
-            const oldLockSnap = oldLockRef && oldLockId !== lockId
-              ? await transaction.get(oldLockRef)
-              : null;
-
-            // Consulta de compatibilidad: detecta coordinaciones antiguas creadas antes
-            // de incorporar los locks deterministas.
-            const sameDateQuery = query(
-              collection(db, "bookings"),
-              where("confirmedDate", "==", confirmedDate)
-            );
-            const sameDateSnap = await transaction.get(sameDateQuery);
-            const legacyConflict = sameDateSnap.docs.find(item =>
-              item.id !== d.id &&
-              item.data().status !== "Cancelada" &&
-              item.data().confirmedTime === confirmedTime
-            );
-            if (legacyConflict) {
-              throw new Error("Ya existe otro trabajo programado confirmado para esa fecha y hora. Elegí otro horario.");
-            }
-            if (newLockSnap.exists() && newLockSnap.data().bookingId !== d.id) {
-              throw new Error("Ese horario acaba de ser reservado por otro trabajo. Elegí otro.");
-            }
-
-            // El lock determinista hace que dos confirmaciones concurrentes para
-            // la misma fecha/hora entren en conflicto sobre el mismo documento.
-            transaction.set(newLockRef, {
-              bookingId: d.id,
-              date: confirmedDate,
-              time: confirmedTime,
-              updatedAt: serverTimestamp()
-            });
-            if (oldLockSnap?.exists() && oldLockSnap.data().bookingId === d.id) {
-              transaction.delete(oldLockRef);
-            }
-            transaction.update(bookingRef, {
-              confirmedDate,
-              confirmedTime,
-              requestState: "Confirmada",
-              operationalStatus: latest.operationalStatus || "Confirmado",
-              coordinatedAt: serverTimestamp()
-            });
+          await confirmProgrammedBooking({
+            bookingId: d.id,
+            confirmedDate,
+            confirmedTime
           });
           message("technicianMsg", "Fecha y hora confirmadas. No se ocupó un bloque puntual de la agenda.");
           await loadAdmin();
