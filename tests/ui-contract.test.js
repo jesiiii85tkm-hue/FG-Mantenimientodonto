@@ -109,3 +109,9 @@ test("la confirmación programada bloquea el intervalo completo en tramos de 15 
   assert.match(functions, /intervalo se superpone/);
   assert.match(functions, /confirmedEndTime/);
 });
+
+
+test("el cliente ve el horario completo de su trabajo programado confirmado", () => {
+  assert.match(functions, /confirmedEndTime: booking\.confirmedEndTime/);
+  assert.match(app, /booking\.confirmedEndTime \? " a " \+ booking\.confirmedEndTime/);
+});
