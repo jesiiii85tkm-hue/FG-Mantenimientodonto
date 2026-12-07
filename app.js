@@ -148,6 +148,7 @@ async function loadServices() {
     button.textContent = "Elegir servicio";
     button.onclick = () => {
       $("serviceSelect").value = s.id;
+      $("serviceSelect").dispatchEvent(new Event("change"));
       showTab("booking");
     };
 
