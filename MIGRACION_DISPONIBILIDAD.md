@@ -42,7 +42,7 @@ La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No de
 - Los tests de reglas leen ese mismo archivo.
 - Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
 - Las Cloud Functions usan Admin SDK y validan autenticación, servicio, duración (15–600 minutos en múltiplos de 15), horario (inicio 08:00–17:45, final máximo 18:00), cierres y superposición de intervalos antes de confirmar. Los bloqueos de todos los tramos se escriben en una sola transacción. La reserva puntual consulta esos locks y la confirmación programada consulta slots y availability de los bloques puntuales afectados, para impedir cruces en ambos sentidos y serializar operaciones concurrentes.
-- La suite aprobada incluye 16 pruebas de interfaz, 11 pruebas de reglas y 37 pruebas de integración de funciones (64 en total, 0 fallos; GitHub Actions run 47889946358).
+- La suite aprobada incluye 16 pruebas de interfaz, 12 pruebas de reglas y 37 pruebas de integración de funciones (65 en total, 0 fallos; GitHub Actions run 47890496582).
 
 ## Activación futura
 
