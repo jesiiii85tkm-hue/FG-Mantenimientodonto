@@ -309,7 +309,7 @@ exports.confirmProgrammedBooking = onCall(async request => {
   if (!validDate(confirmedDate) || confirmedDate < todayInBuenosAires()) {
     throw new HttpsError("invalid-argument", "La fecha acordada debe ser válida y no puede estar en el pasado.");
   }
-  if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(confirmedTime)
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(confirmedTime)
     || confirmedTime < "08:00" || confirmedTime > "18:00") {
     throw new HttpsError("invalid-argument", "La hora acordada debe estar entre las 08:00 y las 18:00.");
   }
