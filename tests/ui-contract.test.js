@@ -28,6 +28,8 @@ test("cada pestaña apunta a una sección existente", () => {
   const missing = tabIds.filter(id => !htmlIds.has(id));
 
   assert.deepEqual(missing, [], "Hay pestañas sin sección correspondiente");
+  assert.match(html, /id="navCatalog"/);
+  assert.match(html, /getElementById\('navCatalog'\)\?\.addEventListener\('click'/);
 });
 
 test("todas las funciones callable usadas por la web están exportadas por Cloud Functions", () => {
