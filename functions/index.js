@@ -482,6 +482,7 @@ exports.getMyBookings = onCall(async request => {
       requestedTime: booking.requestedTime || "",
       confirmedDate: booking.confirmedDate || "",
       confirmedTime: booking.confirmedTime || "",
+      confirmedEndTime: booking.confirmedEndTime || "",
       date: booking.date || "",
       startTime: booking.startTime || "",
       endTime: booking.endTime || "",
