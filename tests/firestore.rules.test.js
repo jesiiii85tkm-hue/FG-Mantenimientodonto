@@ -6,7 +6,7 @@ import {
   assertFails,
   assertSucceeds
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 
 const projectId = 'demo-fg-mantenimiento';
 let testEnv;
@@ -162,7 +162,11 @@ test('los clientes no acceden a locks y administración no puede crearlos ni mod
   await assertSucceeds(getDoc(lock));
   await assertFails(setDoc(doc(adminDb, 'programmedLocks', '2030-01-12_1100'), { bookingId: 'programmed-1', date: '2030-01-12', time: '11:00' }));
   await assertFails(updateDoc(lock, { time: '11:00' }));
-  await assertSucceeds(deleteDoc(lock));
+  await assertFails(deleteDoc(lock));
+  const batch = writeBatch(adminDb);
+  batch.update(doc(adminDb, 'bookings', 'programmed-1'), { status: 'Cancelada' });
+  batch.delete(lock);
+  await assertSucceeds(batch.commit());
 });
 
 test('administración no puede cambiar directamente la fecha ni hora confirmada', async () => {
