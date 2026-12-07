@@ -30,14 +30,21 @@ La clasificación de cada servicio del catálogo debe respetar esta separación.
 
 ## Pendientes antes de activar reservas
 
-- Definir cómo se gestionan cancelaciones, reprogramaciones, feriados y excepciones de agenda.
-- Diseñar y revisar las reglas de Firestore para impedir dobles reservas incluso si dos clientes intentan confirmar el mismo bloque simultáneamente.
-- Probar reservas, solicitudes sin disponibilidad, solicitudes programadas, asignaciones y cancelaciones.
+- Definir cómo se gestionan reprogramaciones, feriados y excepciones de agenda.
+- Diseñar y revisar las reglas de Firestore para impedir dobles reservas y validar que la creación de slot y booking corresponda a la misma transacción.
+- Probar reservas, solicitudes sin disponibilidad, solicitudes programadas, asignaciones, cambios de estado y cancelaciones.
 - Revisar explícitamente cualquier cambio de reglas de Firebase antes de publicarlo.
 
 ## Estado técnico observado
 
-El formulario actual guarda solicitudes con estado "Pendiente", pero todavía no implementa selección de fecha/hora ni bloqueo global de horarios. La colección "slots" existe en las reglas actuales, pero no está conectada a una lógica de reserva en app.js.
+- El formulario implementa selección de fecha y tres bloques puntuales globales, con creación transaccional de slot y solicitud.
+- Los trabajos programados guardan fecha/hora solicitadas y quedan pendientes de confirmación.
+- Las solicitudes sin bloque disponible quedan pendientes de coordinación y no crean slot.
+- El panel administrativo muestra una vista de los próximos siete días con los tres bloques globales y los marca como disponibles u ocupados.
+- El panel permite administrar técnicos, asignarlos a solicitudes y actualizar el estado operativo del trabajo.
+- La vista semanal es informativa por ahora: no permite cerrar días, mover reservas ni crear excepciones.
+- La colección technicians todavía necesita una regla de Firestore exclusiva para administradores; la propuesta separada no está desplegada.
+- Las reglas activas actuales de slots requieren una revisión de seguridad antes de activar el flujo en producción.
 
 ## Restricción de publicación
 
