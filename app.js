@@ -266,7 +266,7 @@ $("bookBtn").onclick = async () => {
         ...baseBooking,
         requestedDate: $("requestedDate").value,
         requestedTime: $("requestedTime").value,
-        status: "Pendiente de confirmación"
+        status: "Pendiente", requestState: "Pendiente de confirmación"
       });
       message("bookingMsg", "Solicitud enviada. FG revisará la fecha y el horario y se comunicará para confirmarlos.");
     } else if (selectedSlot) {
@@ -295,7 +295,7 @@ $("bookBtn").onclick = async () => {
     } else {
       await addDoc(collection(db, "bookings"), {
         ...baseBooking,
-        status: "Pendiente de coordinación"
+        status: "Pendiente", requestState: "Pendiente de coordinación"
       });
       message("bookingMsg", "Solicitud recibida. FG coordinará una fecha y te asignará un técnico a la brevedad.");
     }
@@ -411,7 +411,7 @@ async function loadAdmin() {
 
     const status = document.createElement("span");
     status.className = "status";
-    status.textContent = `Estado: ${b.status}`;
+    status.textContent = `Estado: ${b.requestState || b.status}`;
 
     el.append(title, info, status);
 
