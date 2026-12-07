@@ -40,7 +40,7 @@ La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No de
 - Los tests de reglas leen ese mismo archivo.
 - Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
 - Las Cloud Functions usan Admin SDK y validan autenticación, servicio, duración (15–600 minutos en múltiplos de 15), horario (inicio 08:00–17:45, final máximo 18:00), cierres y superposición de intervalos antes de confirmar. Los bloqueos de todos los tramos se escriben en una sola transacción.
-- La suite aprobada incluye 11 pruebas de interfaz, 11 pruebas de reglas y 32 pruebas de integración de funciones (54 en total, 0 fallos).
+- La suite aprobada incluye 12 pruebas de interfaz, 11 pruebas de reglas y 32 pruebas de integración de funciones (55 en total, 0 fallos).
 
 ## Activación futura
 
