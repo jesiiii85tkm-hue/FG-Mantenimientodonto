@@ -205,7 +205,7 @@ async function loadAvailableSlots() {
   }
   area.textContent = "Consultando disponibilidad…";
   try {
-    const snap = await getDocs(collection(db, "slots"));
+    const snap = await getDocs(collection(db, "availability"));
     const occupied = new Set(snap.docs.map(d => d.id));
     area.innerHTML = "";
     punctualBlocks.forEach(block => {
