@@ -143,6 +143,14 @@
       <div class="panel">
         <h3>Agenda global · Próximos 7 días</h3>
         <p class="muted small">Vista administrativa de los bloques reservados. La agenda es compartida y no depende del técnico asignado.</p>
+        <div class="assignment">
+          <label>Fecha de cierre<input id="exceptionDate" type="date"></label>
+          <label>Qué querés cerrar<select id="exceptionBlock"><option value="ALL">Día completo</option><option value="0800">08:00 a 11:00</option><option value="1100">11:00 a 14:00</option><option value="1400">14:00 a 17:00</option></select></label>
+          <label>Motivo<input id="exceptionReason" type="text" maxlength="160" placeholder="Ej.: feriado, vacaciones o mantenimiento interno"></label>
+          <button id="addException" type="button">Bloquear fecha o bloque</button>
+          <p id="exceptionMsg" class="msg"></p>
+        </div>
+        <div id="adminExceptions" class="admin-agenda"></div>
         <div id="adminAgenda" class="admin-agenda">Cargando agenda…</div>
       </div>
       <div class="panel"><h3>Solicitudes recibidas</h3><div id="adminBookings">Cargando…</div></div>
