@@ -30,7 +30,7 @@ La clasificación de cada servicio del catálogo debe respetar esta separación.
 
 ## Pendientes antes de activar reservas
 
-- Completar y probar reprogramaciones seguras desde administración.
+- Probar la reprogramación transaccional desde administración en el entorno de pruebas, incluidos conflictos y excepciones.
 - Validar el módulo de excepciones de agenda implementado en desarrollo antes de habilitarlo en producción.
 - Diseñar y revisar las reglas de Firestore para impedir dobles reservas y validar que la creación de slot y booking corresponda a la misma transacción.
 - Probar reservas, solicitudes sin disponibilidad, solicitudes programadas, asignaciones, cambios de estado y cancelaciones.
@@ -45,7 +45,8 @@ La clasificación de cada servicio del catálogo debe respetar esta separación.
 - El panel permite administrar técnicos, asignarlos a solicitudes y actualizar el estado operativo del trabajo.
 - La vista semanal muestra cierres de día y de bloque. Administración puede crear bloqueos con motivo y quitarlos; la creación verifica que no existan reservas en el tramo.
 - La reserva del lado del servidor comprueba excepciones de día y bloque antes de crear booking, slot y disponibilidad.
-- Se agregaron pruebas de integración para bloqueos por día y por bloque, y prueba de permisos de excepciones; las ejecuciones CI de estos últimos cambios están pendientes.
+- La reprogramación de reservas puntuales se incorporó en la interfaz administrativa mediante una transacción que valida la reserva original, comprueba disponibilidad y excepciones del destino, crea el nuevo bloque y libera el anterior.
+- Las pruebas CI de las excepciones de agenda finalizaron correctamente. La reprogramación nueva aún debe pasar la validación automática y pruebas de integración específicas.
 - La colección technicians todavía necesita una regla de Firestore exclusiva para administradores; la propuesta separada no está desplegada.
 - Las reglas activas actuales de slots requieren una revisión de seguridad antes de activar el flujo en producción.
 
