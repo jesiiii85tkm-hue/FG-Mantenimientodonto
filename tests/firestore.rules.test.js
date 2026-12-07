@@ -99,7 +99,7 @@ test('cliente no puede crear reservas directamente ni siquiera para coordinació
   await assertFails(setDoc(doc(db, 'bookings', 'coordination-request'), bookingData('cliente-1')));
 });
 
-test('cliente puede consultar sus solicitudes sin acceder a las de otros usuarios', async () => {
+test('cliente no puede leer directamente reservas aunque sean propias', async () => {
   await testEnv.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
     await setDoc(doc(db, 'bookings', 'booking-own'), bookingData('cliente-unico'));
@@ -107,11 +107,11 @@ test('cliente puede consultar sus solicitudes sin acceder a las de otros usuario
   });
 
   const db = testEnv.authenticatedContext('cliente-unico').firestore();
-  const ownRequests = await assertSucceeds(getDocs(
-    query(collection(db, 'bookings'), where('userId', '==', 'cliente-unico'))
-  ));
-  assert.equal(ownRequests.size, 1);
-  assert.equal(ownRequests.docs[0].id, 'booking-own');
+  await assertFails(getDoc(doc(db, 'bookings', 'booking-own')));
+  await assertFails(getDocs(query(
+    collection(db, 'bookings'), where('userId', '==', 'cliente-unico')
+  )));
+  await assertFails(getDoc(doc(db, 'bookings', 'booking-other')));
 });
 
 test('cliente no puede leer la reserva de otra persona', async () => {
