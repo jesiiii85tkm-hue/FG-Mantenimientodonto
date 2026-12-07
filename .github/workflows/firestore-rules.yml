@@ -10,6 +10,7 @@ on:
       - 'package.json'
       - 'tests/**'
       - 'functions/**'
+      - 'scripts/**'
       - '.github/workflows/firestore-rules.yml'
   pull_request:
     branches:
