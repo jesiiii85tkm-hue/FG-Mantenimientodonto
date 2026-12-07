@@ -10,7 +10,7 @@
 - `programmedLocks/{lockId}`: bloqueo determinista por cada tramo de 15 minutos del intervalo de un trabajo programado. El ID sigue el formato `YYYY-MM-DD_HHmm`; cada documento conserva el `bookingId`, fecha, hora inicial del trabajo y duración. Lectura administrativa; creación y actualización mediante Cloud Functions.
 - `scheduleExceptions/{exceptionId}`: cierres administrativos por día o bloque.
 
-El cliente no lee directamente ninguna de estas colecciones. Consulta disponibilidad mediante `getPunctualAvailability`, que devuelve únicamente fecha, inicio, fin y estado de cada bloque. La función comprueba tanto `slots` como `availability`, además de las excepciones, por lo que los bloqueos existentes que estén solo en `slots` siguen considerándose ocupados.
+El cliente no lee directamente ninguna de estas colecciones. Consulta disponibilidad mediante `getPunctualAvailability`, que devuelve únicamente fecha, inicio, fin y estado de cada bloque. La función comprueba `slots`, `availability`, excepciones y todos los `programmedLocks` de 15 minutos que intersectan cada bloque puntual. Así, un trabajo programado confirmado también aparece como ocupado en la disponibilidad pública, sin exponer su ID ni datos internos.
 
 El cliente consulta sus propias solicitudes mediante `getMyBookings`, que filtra por el UID autenticado y devuelve una lista explícita de campos permitidos. No entrega nombre ni ID del técnico, email ni teléfono.
 
@@ -40,7 +40,7 @@ La auditoría es de solo lectura. No crea, modifica ni elimina documentos. No de
 - Los tests de reglas leen ese mismo archivo.
 - Clientes no pueden leer ni escribir directamente reservas, slots, availability, técnicos, excepciones o programmedLocks.
 - Las Cloud Functions usan Admin SDK y validan autenticación, servicio, duración (15–600 minutos en múltiplos de 15), horario (inicio 08:00–17:45, final máximo 18:00), cierres y superposición de intervalos antes de confirmar. Los bloqueos de todos los tramos se escriben en una sola transacción. La reserva puntual consulta esos locks y la confirmación programada consulta slots y availability de los bloques puntuales afectados, para impedir cruces en ambos sentidos y serializar operaciones concurrentes.
-- La suite aprobada incluye 12 pruebas de interfaz, 11 pruebas de reglas y 35 pruebas de integración de funciones (58 en total, 0 fallos).
+- La suite aprobada incluye 12 pruebas de interfaz, 11 pruebas de reglas y 36 pruebas de integración de funciones (59 en total, 0 fallos).
 
 ## Activación futura
 
