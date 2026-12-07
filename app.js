@@ -131,6 +131,10 @@ async function loadServices() {
     description.textContent =
       s.description || "Servicio técnico odontológico";
 
+    const modality = document.createElement("small");
+    modality.className = "muted";
+    modality.textContent = s.scheduleType === "Programado" ? "Trabajo programado · fecha a confirmar" : "Trabajo puntual · bloque de 3 horas";
+
     const price = document.createElement("div");
     price.className = "price";
     price.textContent = money(s.price);
@@ -142,7 +146,7 @@ async function loadServices() {
       showTab("booking");
     };
 
-    card.append(name, description, price, button);
+    card.append(name, description, modality, price, button);
     $("services").append(card);
 
     const opt = document.createElement("option");
@@ -265,12 +269,14 @@ $("addService").onclick = async () => {
       price,
       imageUrl,
       active: true,
+      scheduleType: $("newScheduleType").value || "Puntual",
       createdAt: serverTimestamp()
     });
 
     $("newName").value = "";
     $("newDesc").value = "";
     $("newPrice").value = "";
+    $("newScheduleType").value = "Puntual";
     $("newImage").value = "";
 
     await loadServices();
@@ -364,7 +370,7 @@ async function loadAdmin() {
     row.className = "booking";
 
     const name = document.createElement("b");
-    name.textContent = `${s.name} — ${money(s.price)} `;
+    name.textContent = `${s.name} — ${money(s.price)} · ${s.scheduleType === "Programado" ? "Programado" : "Puntual"}`;
 
     const del = document.createElement("button");
     del.className = "secondary";
