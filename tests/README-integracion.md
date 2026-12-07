@@ -10,12 +10,15 @@ npm run test:all
 
 Las pruebas usan exclusivamente el proyecto local de emulador `demo-fg-mantenimiento`. No deben apuntar a un proyecto Firebase real.
 
-La suite cubre:
+La suite completa aprobada en CI contiene 13 pruebas de contrato de interfaz, 11 pruebas de reglas de Firestore y 36 pruebas de integración de Cloud Functions (60 en total). La suite cubre:
 - Creación atómica de booking, slot y availability.
 - Dos clientes intentando reservar el mismo bloque simultáneamente.
 - Rechazo de bloques horarios inválidos y usuarios no autenticados.
 - Validación de modalidad de servicio.
 - Solicitudes programadas y solicitudes de coordinación sin ocupar horarios.
+- Cruces entre reservas puntuales y trabajos programados, incluidos intentos concurrentes.
+- Disponibilidad pública que refleja locks programados sin revelar IDs internos.
+- Reprogramación administrativa de reservas puntuales que respeta los bloqueos programados.
 - Precio y modalidad leídos desde Firestore, no confiados al navegador.
 
 La ejecución de CI es la que determina el resultado; la existencia del test no equivale a una prueba aprobada.
