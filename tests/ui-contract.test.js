@@ -185,7 +185,7 @@ test("la solicitud programada valida el mismo rango y los mismos intervalos de 1
 
 test("el modo de prueba conecta Auth, Firestore y Functions solo desde localhost", () => {
   assert.match(app, /\["localhost", "127\.0\.0\.1"\]\.includes\(location\.hostname\)/);
-  assert.match(app, /new URLSearchParams\(location\.search\)\.get\("emulator"\) === "1"/);
+  assert.match(app, /new URLSearchParams\(location\.search\)\.get\("emulator"\) === "1"/);\n  assert.match(app, /projectId: "demo-fg-mantenimiento"/);
   assert.match(app, /connectAuthEmulator\(auth, "http:\/\/127\.0\.0\.1:9099"/);
   assert.match(app, /connectFirestoreEmulator\(db, "127\.0\.0\.1", 8080\)/);
   assert.match(app, /connectFunctionsEmulator\(functions, "127\.0\.0\.1", 5001\)/);
