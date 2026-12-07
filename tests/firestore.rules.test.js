@@ -129,3 +129,22 @@ test('solo administración puede crear o quitar excepciones de agenda', async ()
   await assertFails(setDoc(doc(clientDb, 'scheduleExceptions', '2030-01-12_0800'), exception));
   await assertSucceeds(setDoc(doc(adminDb, 'scheduleExceptions', '2030-01-12_0800'), exception));
 });
+
+test('cliente no puede leer técnicos ni excepciones internas de agenda', async () => {
+  const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
+  const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+
+  await testEnv.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'technicians', 'tech-private'), {
+      name: 'Técnico privado', active: true
+    });
+    await setDoc(doc(context.firestore(), 'scheduleExceptions', '2030-01-12_0800'), {
+      date: '2030-01-12', block: '0800', reason: 'Vacaciones internas', active: true
+    });
+  });
+
+  await assertFails(getDoc(doc(clientDb, 'technicians', 'tech-private')));
+  await assertFails(getDoc(doc(clientDb, 'scheduleExceptions', '2030-01-12_0800')));
+  await assertSucceeds(getDoc(doc(adminDb, 'technicians', 'tech-private')));
+  await assertSucceeds(getDoc(doc(adminDb, 'scheduleExceptions', '2030-01-12_0800')));
+});
