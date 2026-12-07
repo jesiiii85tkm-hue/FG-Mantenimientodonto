@@ -34,10 +34,10 @@ service cloud.firestore {
       allow read, create, update, delete: if admin();
     }
 
-    // El cliente solo consulta disponibilidad mínima; las funciones confiables escriben.
+    // La disponibilidad también es interna: el cliente consulta solo la función callable,
+    // que devuelve estados mínimos sin IDs ni datos de reservas.
     match /availability/{slotId} {
-      allow read: if signedIn();
-      allow create, update, delete: if admin();
+      allow read, create, update, delete: if admin();
     }
 
     match /bookings/{bookingId} {
