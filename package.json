@@ -5,8 +5,9 @@
   "scripts": {
     "test:rules": "firebase emulators:exec --only firestore --project demo-fg-mantenimiento \"node --test tests/firestore.rules.test.js\"",
     "test:functions": "firebase emulators:exec --only firestore --project demo-fg-mantenimiento \"node --test tests/functions.integration.test.js\"",
-    "test:all": "npm run test:rules && npm run test:functions",
-    "audit:availability": "firebase emulators:exec --only firestore --project demo-fg-mantenimiento \"node scripts/audit-availability.js\""
+    "test:all": "npm run test:ui && npm run test:rules && npm run test:functions",
+    "audit:availability": "firebase emulators:exec --only firestore --project demo-fg-mantenimiento \"node scripts/audit-availability.js\"",
+    "test:ui": "node --test tests/ui-contract.test.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
