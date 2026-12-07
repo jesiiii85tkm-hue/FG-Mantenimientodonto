@@ -58,3 +58,32 @@ test("la disponibilidad de cliente se consulta por la función pública y no por
   assert.match(source, /getPunctualAvailability/);
   assert.doesNotMatch(source, /getDocs\s*\(|collection\(db,\s*["']availability["']\)/);
 });
+
+
+test("el envío de reservas bloquea el doble clic y siempre recupera el botón", () => {
+  assert.match(app, /if \(bookingSubmitting\) return;/);
+  assert.match(app, /bookingSubmitting = true;\s*\$\("bookBtn"\)\.disabled = true;/);
+  assert.match(app, /finally\s*\{\s*bookingSubmitting = false;\s*\$\("bookBtn"\)\.disabled = false;\s*\$\("bookBtn"\)\.textContent = "Enviar solicitud de turno";/);
+});
+
+test("el seguimiento del cliente no contiene ni renderiza datos del técnico", () => {
+  const start = functions.indexOf("exports.getMyBookings =");
+  assert.notEqual(start, -1, "No se encontró getMyBookings");
+  const source = functions.slice(start);
+  assert.doesNotMatch(source, /assignedTechnician|technicianId|technicianName/);
+  const viewStart = app.indexOf("async function loadMyRequests()");
+  const viewEnd = app.indexOf("\nasync function loadServices()", viewStart);
+  assert.notEqual(viewStart, -1);
+  assert.notEqual(viewEnd, -1);
+  assert.doesNotMatch(app.slice(viewStart, viewEnd), /technician|técnico/i);
+});
+
+test("la disponibilidad pública devuelve solo fecha, bloque y estado", () => {
+  const start = functions.indexOf("exports.getPunctualAvailability =");
+  const end = functions.indexOf("exports.confirmProgrammedBooking =", start);
+  assert.notEqual(start, -1, "No se encontró getPunctualAvailability");
+  assert.notEqual(end, -1, "No se encontró el final de getPunctualAvailability");
+  const source = functions.slice(start, end);
+  assert.match(source, /return \{\s*start,\s*end: BLOCKS\[start\],\s*status:/);
+  assert.doesNotMatch(source, /bookingId|userId|clientName|clinicName|phone|email|reason/);
+});
