@@ -427,9 +427,14 @@ $("addException").onclick = async () => {
       const existingException = await transaction.get(exceptionRef);
       if (existingException.exists()) throw new Error("Ese bloqueo ya existe.");
       const slotRefs = ids.map(id => doc(db, "slots", id));
+      const availabilityRefs = ids.map(id => doc(db, "availability", id));
       const slotSnaps = [];
+      const availabilitySnaps = [];
       for (const ref of slotRefs) slotSnaps.push(await transaction.get(ref));
-      if (slotSnaps.some(s => s.exists())) throw new Error("Hay una reserva en ese horario. Reprogramala o cancelala antes de bloquearlo.");
+      for (const ref of availabilityRefs) availabilitySnaps.push(await transaction.get(ref));
+      if (slotSnaps.some(s => s.exists()) || availabilitySnaps.some(s => s.exists())) {
+        throw new Error("Hay una reserva o un bloque ocupado en ese horario. Reprogramalo o cancelalo antes de bloquearlo.");
+      }
       const range = ranges[0];
       transaction.create(exceptionRef, {
         date, block,
