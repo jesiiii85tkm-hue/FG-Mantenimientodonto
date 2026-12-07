@@ -539,10 +539,12 @@ async function loadAdmin() {
     select.onchange = async () => {
       const tech = techniciansCache.find(t => t.id === select.value);
       try {
-        await updateDoc(doc(db, "bookings", d.id), {
+        const assignmentChanges = {
           assignedTechnicianId: tech ? tech.id : "",
           assignedTechnicianName: tech ? tech.name : ""
-        });
+        };
+        if (tech && !b.operationalStatus) assignmentChanges.operationalStatus = "Asignado";
+        await updateDoc(doc(db, "bookings", d.id), assignmentChanges);
         message("technicianMsg", tech ? "Trabajo asignado a " + tech.name + "." : "Asignación quitada.");
         await loadAdmin();
       } catch (e) {
@@ -587,7 +589,8 @@ async function loadAdmin() {
 
       cancel.onclick = async () => {
         await updateDoc(doc(db, "bookings", d.id), {
-          status: "Cancelada"
+          status: "Cancelada",
+          operationalStatus: "Cancelado"
         });
         if (b.slotId) await deleteDoc(doc(db, "slots", b.slotId));
         await loadAdmin();
