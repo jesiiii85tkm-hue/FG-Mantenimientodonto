@@ -695,13 +695,6 @@ async function loadAdmin() {
               slotSnap = await transaction.get(slotRef);
               availabilitySnap = await transaction.get(availabilityRef);
             }
-            let programmedLockRef = null;
-            let programmedLockSnap = null;
-            if (latest.scheduleType === "Programado" && latest.confirmedDate && latest.confirmedTime) {
-              const lockId = latest.confirmedDate + "_" + latest.confirmedTime.replace(":", "");
-              programmedLockRef = doc(db, "programmedLocks", lockId);
-              programmedLockSnap = await transaction.get(programmedLockRef);
-            }
             transaction.update(bookingRef, {
               status: "Cancelada",
               operationalStatus: "Cancelado",
@@ -713,9 +706,6 @@ async function loadAdmin() {
             if (slotSnap?.exists() && slotSnap.data().bookingId === d.id) {
               transaction.delete(slotRef);
               if (availabilitySnap?.exists()) transaction.delete(availabilityRef);
-            }
-            if (programmedLockSnap?.exists() && programmedLockSnap.data().bookingId === d.id) {
-              transaction.delete(programmedLockRef);
             }
             // Si no se verifica la propiedad del slot o del lock, no se libera:
 
