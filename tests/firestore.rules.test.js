@@ -192,3 +192,18 @@ test('administración no puede cambiar directamente la fecha ni hora confirmada'
   await assertFails(updateDoc(booking, { coordinatedAt: 'manual' }));
   await assertSucceeds(updateDoc(booking, { operationalStatus: 'En camino' }));
 });
+
+test('solo administración puede crear, modificar o eliminar servicios del catálogo', async () => {
+  const clientDb = testEnv.authenticatedContext('cliente-1').firestore();
+  const adminDb = testEnv.authenticatedContext('admin-1').firestore();
+  const service = doc(clientDb, 'services', 'service-1');
+
+  await assertSucceeds(getDoc(service));
+  await assertFails(updateDoc(service, { price: 250 }));
+  await assertFails(deleteDoc(service));
+  await assertSucceeds(updateDoc(doc(adminDb, 'services', 'service-1'), { price: 250 }));
+  await assertSucceeds(setDoc(doc(adminDb, 'services', 'service-2'), {
+    name: 'Instalación', price: 500, scheduleType: 'Programado', active: true
+  }));
+  await assertSucceeds(deleteDoc(doc(adminDb, 'services', 'service-2')));
+});
