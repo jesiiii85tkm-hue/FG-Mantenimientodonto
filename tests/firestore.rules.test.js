@@ -102,8 +102,8 @@ test('cliente no puede crear reservas directamente ni siquiera para coordinació
 test('cliente puede consultar sus solicitudes sin acceder a las de otros usuarios', async () => {
   await testEnv.withSecurityRulesDisabled(async context => {
     const db = context.firestore();
-    await setDoc(doc(db, 'bookings', 'booking-own'), bookingData('cliente-1'));
-    await setDoc(doc(db, 'bookings', 'booking-other'), bookingData('cliente-2'));
+    await setDoc(doc(db, 'bookings', 'booking-own'), bookingData('cliente-unico'));
+    await setDoc(doc(db, 'bookings', 'booking-other'), bookingData('cliente-ajeno'));
   });
 
   const db = testEnv.authenticatedContext('cliente-1').firestore();
