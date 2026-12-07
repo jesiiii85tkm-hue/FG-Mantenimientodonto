@@ -248,7 +248,9 @@ async function loadAvailableSlots() {
 }
 
 // ENVÍO DE SOLICITUDES
+let bookingSubmitting = false;
 $("bookBtn").onclick = async () => {
+  if (bookingSubmitting) return;
   const service = servicesCache.find(s => s.id === $("serviceSelect").value);
   const clientName = $("clientName").value.trim();
   const clinicName = $("clinicName").value.trim();
@@ -291,15 +293,9 @@ $("bookBtn").onclick = async () => {
   // Si no se eligió un bloque libre, permitir enviar una solicitud de coordinación
   // incluso cuando el cliente ya había consultado una fecha sin disponibilidad.
 
-  const baseBooking = {
-    userId: currentUser.uid,
-    email: currentUser.email,
-    clientName, clinicName, phone, province, location, address, mapsLink,
-    serviceId: service.id, serviceName: service.name, price: service.price,
-    scheduleType: programmed ? "Programado" : "Puntual",
-    details,
-    createdAt: serverTimestamp()
-  };
+  bookingSubmitting = true;
+  $("bookBtn").disabled = true;
+  $("bookBtn").textContent = "Enviando solicitud…";
 
   try {
     if (programmed) {
@@ -344,6 +340,10 @@ $("bookBtn").onclick = async () => {
   } catch (e) {
     message("bookingMsg", "No se pudo completar la solicitud: " + e.message);
     if (selectedSlot) await loadAvailableSlots();
+  } finally {
+    bookingSubmitting = false;
+    $("bookBtn").disabled = false;
+    $("bookBtn").textContent = "Enviar solicitud de turno";
   }
 };
 
