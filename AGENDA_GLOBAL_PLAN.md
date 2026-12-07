@@ -12,12 +12,27 @@ Este documento registra las reglas acordadas para desarrollar la agenda en una r
 - La agenda es global: el cliente nunca ve ni selecciona técnicos.
 - La administración FG gestiona el plantel de técnicos y asigna manualmente cada trabajo.
 
+## Clasificación de servicios indicada por FG
+
+**Programados**
+- Instalación.
+- Desinstalación.
+- Modificación.
+- Mudanza.
+
+Estos trabajos permiten que el cliente indique fecha y hora solicitadas. FG revisa y confirma; la solicitud no bloquea automáticamente un bloque puntual de 3 horas.
+
+**Puntuales**
+- Los demás servicios, incluyendo pérdida de aire y cambio de mangueras, entre otros.
+- Se reservan en bloques globales de 3 horas: 08:00–11:00, 11:00–14:00 o 14:00–17:00.
+
+La clasificación de cada servicio del catálogo debe respetar esta separación. Si aparece un servicio que no encaja claramente, se consulta antes de asignarle modalidad.
+
 ## Pendientes antes de activar reservas
 
-- La titular debe clasificar cada servicio como puntual o programado. No inferir esta clasificación a partir de ejemplos.
 - Definir cómo se gestionan cancelaciones, reprogramaciones, feriados y excepciones de agenda.
 - Diseñar y revisar las reglas de Firestore para impedir dobles reservas incluso si dos clientes intentan confirmar el mismo bloque simultáneamente.
-- Probar reservas, solicitudes sin disponibilidad, solicitudes programadas, asignaciones y cancelaciones en entorno de prueba.
+- Probar reservas, solicitudes sin disponibilidad, solicitudes programadas, asignaciones y cancelaciones.
 - Revisar explícitamente cualquier cambio de reglas de Firebase antes de publicarlo.
 
 ## Estado técnico observado
