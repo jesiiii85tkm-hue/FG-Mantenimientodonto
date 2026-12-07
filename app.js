@@ -245,6 +245,26 @@ $("bookBtn").onclick = async () => {
     message("bookingMsg", "Indicá la fecha y hora que preferís para el trabajo programado.");
     return;
   }
+  if (programmed) {
+    const requestedDate = $("requestedDate").value;
+    const requestedTime = $("requestedTime").value;
+    if (requestedDate < todayLocal()) {
+      message("bookingMsg", "La fecha solicitada no puede ser anterior a hoy.");
+      return;
+    }
+    if (requestedTime < "08:00" || requestedTime > "18:00") {
+      message("bookingMsg", "Los trabajos programados se solicitan entre las 08:00 y las 18:00.");
+      return;
+    }
+    if (requestedDate === todayLocal()) {
+      const now = new Date();
+      const currentTime = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+      if (requestedTime <= currentTime) {
+        message("bookingMsg", "Elegí un horario posterior a la hora actual.");
+        return;
+      }
+    }
+  }
   if (!programmed && $("bookingDate").value && !selectedSlot) {
     message("bookingMsg", "Elegí un horario libre o enviá la solicitud sin fecha para coordinar.");
     return;
@@ -288,7 +308,8 @@ $("bookBtn").onclick = async () => {
           startTime: selectedSlot.start,
           endTime: selectedSlot.end,
           slotId: selectedSlot.id,
-          status: "Confirmada"
+          status: "Pendiente",
+          requestState: "Confirmada"
         });
       });
       message("bookingMsg", "¡Turno reservado! El bloque quedó ocupado en la agenda global. FG te contactará para coordinar el técnico.");
