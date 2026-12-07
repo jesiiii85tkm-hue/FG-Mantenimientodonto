@@ -18,6 +18,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const functions = getFunctions(app);
 const reservePunctualSlot = httpsCallable(functions, "reservePunctualSlot");
+const createBookingRequest = httpsCallable(functions, "createBookingRequest");
 const $ = id => document.getElementById(id);
 
 let currentUser = null;
@@ -286,11 +287,11 @@ $("bookBtn").onclick = async () => {
 
   try {
     if (programmed) {
-      await addDoc(collection(db, "bookings"), {
-        ...baseBooking,
+      await createBookingRequest({
+        serviceId: service.id,
+        clientName, clinicName, phone, province, location, address, mapsLink, details,
         requestedDate: $("requestedDate").value,
-        requestedTime: $("requestedTime").value,
-        status: "Pendiente", requestState: "Pendiente de confirmación"
+        requestedTime: $("requestedTime").value
       });
       message("bookingMsg", "Solicitud enviada. FG revisará la fecha y el horario y se comunicará para confirmarlos.");
     } else if (selectedSlot) {
@@ -310,9 +311,9 @@ $("bookBtn").onclick = async () => {
       });
       message("bookingMsg", "¡Turno reservado! El bloque quedó ocupado en la agenda global. FG te contactará para coordinar el técnico.");
     } else {
-      await addDoc(collection(db, "bookings"), {
-        ...baseBooking,
-        status: "Pendiente", requestState: "Pendiente de coordinación"
+      await createBookingRequest({
+        serviceId: service.id,
+        clientName, clinicName, phone, province, location, address, mapsLink, details
       });
       message("bookingMsg", "Solicitud recibida. FG coordinará una fecha y te asignará un técnico a la brevedad.");
     }
