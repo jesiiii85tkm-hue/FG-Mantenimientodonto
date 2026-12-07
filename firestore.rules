@@ -1,4 +1,4 @@
-// PROPUESTA DE PRODUCCIÓN — NO DESPLEGAR SIN REVISIÓN FINAL Y AUTORIZACIÓN.
+// Reglas de seguridad de Firestore para FG Mantenimientos.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
