@@ -20,6 +20,15 @@ function todayInBuenosAires() {
   }).format(new Date());
 }
 
+function timeInBuenosAires() {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).format(new Date());
+}
+
 function requiredText(value, field, max = 200) {
   if (typeof value !== "string" || !value.trim() || value.trim().length > max) {
     throw new HttpsError("invalid-argument", "Dato inválido: " + field);
@@ -42,6 +51,9 @@ exports.reservePunctualSlot = onCall(async request => {
   }
   if (!end || input.end !== end) {
     throw new HttpsError("invalid-argument", "El bloque horario no es válido.");
+  }
+  if (date === todayInBuenosAires() && start <= timeInBuenosAires()) {
+    throw new HttpsError("failed-precondition", "Ese bloque ya comenzó o pasó hoy. Elegí un horario posterior.");
   }
 
   const clientName = requiredText(input.clientName, "nombre", 120);
@@ -267,9 +279,14 @@ exports.getPunctualAvailability = onCall(async request => {
   return {
     date,
     blocks: starts.map((start, index) => {
+      const elapsed = date === todayInBuenosAires() && start <= timeInBuenosAires();
       const closed = dayClosed || blockExceptions[index].exists;
       const occupied = slots[index].exists || availability[index].exists;
-      return { start, end: BLOCKS[start], status: closed ? "closed" : occupied ? "occupied" : "available" };
+      return {
+        start,
+        end: BLOCKS[start],
+        status: elapsed ? "elapsed" : closed ? "closed" : occupied ? "occupied" : "available"
+      };
     })
   };
 });
