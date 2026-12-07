@@ -219,6 +219,10 @@ test('cliente recibe solo los campos públicos de sus solicitudes, nunca datos d
     price: 180000,
     status: 'Pendiente',
     requestState: 'Confirmada',
+    confirmedDate: futureDate,
+    confirmedTime: '10:30',
+    confirmedEndTime: '13:30',
+    durationMinutes: 180,
     operationalStatus: 'Asignado',
     clinicName: 'Consultorio Test',
     assignedTechnicianId: 'tech-private',
@@ -236,6 +240,8 @@ test('cliente recibe solo los campos públicos de sus solicitudes, nunca datos d
   assert.equal(result.bookings[0].id, 'mine');
   assert.equal(result.bookings[0].serviceName, 'Cambio de manguera');
   assert.equal(result.bookings[0].price, 180000);
+  assert.equal(result.bookings[0].confirmedEndTime, '13:30');
+  assert.equal(Object.hasOwn(result.bookings[0], 'durationMinutes'), false);
   assert.equal(Object.hasOwn(result.bookings[0], 'assignedTechnicianName'), false);
   assert.equal(Object.hasOwn(result.bookings[0], 'assignedTechnicianId'), false);
   assert.equal(Object.hasOwn(result.bookings[0], 'phone'), false);
