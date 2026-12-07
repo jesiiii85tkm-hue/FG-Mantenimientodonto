@@ -963,6 +963,8 @@ async function loadAdmin() {
             const newAvailabilityRef = doc(db, "availability", newSlotId);
             const dayExceptionRef = doc(db, "scheduleExceptions", newDate + "_ALL");
             const blockExceptionRef = doc(db, "scheduleExceptions", newSlotId);
+            const programmedLockRefs = programmedLockIds(newDate, newStart, 180)
+              .map(id => doc(db, "programmedLocks", id));
             const [oldSlotSnap, oldAvailabilitySnap, newSlotSnap, newAvailabilitySnap, dayExceptionSnap, blockExceptionSnap] = await Promise.all([
               transaction.get(oldSlotRef),
               transaction.get(oldAvailabilityRef),
@@ -971,6 +973,8 @@ async function loadAdmin() {
               transaction.get(dayExceptionRef),
               transaction.get(blockExceptionRef)
             ]);
+            const programmedLockSnaps = [];
+            for (const lockRef of programmedLockRefs) programmedLockSnaps.push(await transaction.get(lockRef));
             if (!oldSlotSnap.exists() || oldSlotSnap.data().bookingId !== d.id) {
               throw new Error("No se pudo verificar el bloque original. No se modificó la reserva.");
             }
@@ -979,6 +983,9 @@ async function loadAdmin() {
             }
             if (dayExceptionSnap.exists() || blockExceptionSnap.exists()) {
               throw new Error("El nuevo bloque está cerrado por FG.");
+            }
+            if (programmedLockSnaps.some(lockSnap => lockSnap.exists())) {
+              throw new Error("El nuevo bloque se superpone con un trabajo programado. Elegí otro horario.");
             }
             transaction.create(newSlotRef, {
               bookingUser: latest.userId,
