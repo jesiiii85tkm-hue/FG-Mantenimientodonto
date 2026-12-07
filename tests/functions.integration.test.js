@@ -29,7 +29,7 @@ after(async () => {
 });
 
 beforeEach(async () => {
-  const collections = ['services', 'bookings', 'slots', 'availability'];
+  const collections = ['services', 'bookings', 'slots', 'availability', 'scheduleExceptions'];
   for (const name of collections) {
     const snap = await db.collection(name).get();
     const batch = db.batch();
@@ -163,5 +163,24 @@ test('solicitud rechaza enlace de ubicación que no sea HTTP o HTTPS', async () 
 test('servicio inactivo no puede generar una solicitud', async () => {
   await db.collection('services').doc('puntual').update({ active: false });
   await assert.rejects(call(createBookingRequest, { ...baseInput, serviceId: 'puntual' }));
+  assert.equal((await db.collection('bookings').get()).size, 0);
+});
+
+test('reserva puntual rechaza un bloque cerrado por excepción', async () => {
+  const slotId = futureDate + '_0800';
+  await db.collection('scheduleExceptions').doc(slotId).set({
+    date: futureDate, block: '0800', start: '08:00', end: '11:00',
+    reason: 'Mantenimiento interno', active: true
+  });
+  await assert.rejects(call(reservePunctualSlot, baseInput), /horario está bloqueado/);
+  assert.equal((await db.collection('bookings').get()).size, 0);
+  assert.equal((await db.collection('slots').get()).size, 0);
+});
+
+test('reserva puntual rechaza un día completo cerrado', async () => {
+  await db.collection('scheduleExceptions').doc(futureDate + '_ALL').set({
+    date: futureDate, block: 'ALL', reason: 'Feriado', active: true
+  });
+  await assert.rejects(call(reservePunctualSlot, baseInput), /horario está bloqueado/);
   assert.equal((await db.collection('bookings').get()).size, 0);
 });
