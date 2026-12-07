@@ -134,7 +134,20 @@ test("los bloqueos administrativos respetan trabajos programados heredados sin l
   assert.notEqual(end, -1, "No se encontró el final del control de bloqueos administrativos");
   const source = app.slice(start, end);
   assert.match(source, /where\("confirmedDate", "==", date\)/);
-  assert.match(source, /booking\.scheduleType !== "Programado"/);
+  assert.match(source, /booking\.scheduleType === "Programado"/);
   assert.match(source, /overlapsLegacyProgrammed/);
   assert.match(source, /booking\.durationMinutes/);
+});
+
+test("la creación de bloqueos no usa consultas dentro de transacciones del SDK web", () => {
+  const start = app.indexOf('$("addException").onclick');
+  const end = app.indexOf("// EQUIPO TÉCNICO", start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const source = app.slice(start, end);
+  assert.match(source, /programmedBookingsCandidateSnap = await getDocs\(programmedBookingsQuery\)/);
+  assert.match(source, /candidateBookingRefs/);
+  assert.match(source, /transaction\.get\(ref\)/);
+  assert.match(source, /transaction\.get\(doc\(db, "services"/);
+  assert.doesNotMatch(source, /transaction\.get\(\s*query\(/);
 });
