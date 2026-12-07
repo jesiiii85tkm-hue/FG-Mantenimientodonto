@@ -533,6 +533,27 @@ $("addException").onclick = async () => {
     : [["0800", "08:00", "11:00"], ["1100", "11:00", "14:00"], ["1400", "14:00", "17:00"]].filter(x => x[0] === block);
   const ids = ranges.map(x => date + "_" + x[0]);
   try {
+    // Firestore Web Transaction.get solo admite referencias a documentos, no consultas.
+    // Se obtiene la lista candidata antes de la transacción y luego se vuelven a leer
+    // los documentos individualmente dentro de ella para conservar el control de concurrencia.
+    const programmedBookingsQuery = query(
+      collection(db, "bookings"),
+      where("confirmedDate", "==", date)
+    );
+    const programmedBookingsCandidateSnap = await getDocs(programmedBookingsQuery);
+    const candidateBookingRefs = programmedBookingsCandidateSnap.docs.map(item => item.ref);
+    const lockRefs = ranges.flatMap(range => {
+      const startMinute = Number(range[1].slice(0, 2)) * 60 + Number(range[1].slice(3));
+      const endMinute = Number(range[2].slice(0, 2)) * 60 + Number(range[2].slice(3));
+      const refs = [];
+      for (let minute = startMinute; minute < endMinute; minute += 15) {
+        const hh = String(Math.floor(minute / 60)).padStart(2, "0");
+        const mm = String(minute % 60).padStart(2, "0");
+        refs.push(doc(db, "programmedLocks", date + "_" + hh + mm));
+      }
+      return refs;
+    });
+
     await runTransaction(db, async transaction => {
       const exceptionRef = doc(db, "scheduleExceptions", date + "_" + block);
       const existingException = await transaction.get(exceptionRef);
@@ -541,36 +562,41 @@ $("addException").onclick = async () => {
       const availabilityRefs = ids.map(id => doc(db, "availability", id));
       const slotSnaps = [];
       const availabilitySnaps = [];
+      const programmedLockSnaps = [];
+      const programmedBookingSnaps = [];
       for (const ref of slotRefs) slotSnaps.push(await transaction.get(ref));
       for (const ref of availabilityRefs) availabilitySnaps.push(await transaction.get(ref));
-      const programmedLocksSnap = await transaction.get(query(
-        collection(db, "programmedLocks"),
-        where("date", "==", date)
-      ));
-      const overlapsProgrammed = programmedLocksSnap.docs.some(lockDoc => {
-        const hhmm = lockDoc.id.split("_")[1] || "";
-        const lockMinute = Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(2, 4));
-        return ranges.some(range => lockMinute >= Number(range[1].slice(0, 2)) * 60
-          + Number(range[1].slice(3)) && lockMinute < Number(range[2].slice(0, 2)) * 60
-          + Number(range[2].slice(3)));
-      });
-      // Compatibilidad con trabajos programados antiguos que todavía no tengan locks.
-      const programmedBookingsSnap = await transaction.get(query(
-        collection(db, "bookings"),
-        where("confirmedDate", "==", date)
-      ));
-      const overlapsLegacyProgrammed = programmedBookingsSnap.docs.some(bookingDoc => {
-        const booking = bookingDoc.data();
-        if (booking.status === "Cancelada" || booking.scheduleType !== "Programado" || !booking.confirmedTime) return false;
+      for (const ref of lockRefs) programmedLockSnaps.push(await transaction.get(ref));
+      for (const ref of candidateBookingRefs) programmedBookingSnaps.push(await transaction.get(ref));
+
+      const overlapsProgrammed = programmedLockSnaps.some(lockSnap => lockSnap.exists());
+      const legacyBookings = programmedBookingSnaps
+        .filter(bookingSnap => bookingSnap.exists())
+        .map(bookingSnap => ({ id: bookingSnap.id, ...bookingSnap.data() }))
+        .filter(booking => booking.status !== "Cancelada"
+          && booking.scheduleType === "Programado" && booking.confirmedTime);
+      const legacyServiceIds = [...new Set(legacyBookings
+        .filter(booking => !Number(booking.durationMinutes) && booking.serviceId)
+        .map(booking => booking.serviceId))];
+      const legacyServiceSnaps = [];
+      for (const serviceId of legacyServiceIds) {
+        legacyServiceSnaps.push(await transaction.get(doc(db, "services", serviceId)));
+      }
+      const legacyServiceDurations = new Map(legacyServiceIds.map((serviceId, index) => [
+        serviceId,
+        Number(legacyServiceSnaps[index].data()?.durationMinutes) || 15
+      ]));
+      const overlapsLegacyProgrammed = legacyBookings.some(booking => {
         const [hour, minute] = booking.confirmedTime.split(":").map(Number);
         const startMinute = hour * 60 + minute;
-        const service = servicesCache.find(item => item.id === booking.serviceId);
-        const duration = Number(booking.durationMinutes) || Number(service?.durationMinutes) || 15;
+        const duration = Number(booking.durationMinutes)
+          || legacyServiceDurations.get(booking.serviceId) || 15;
         const endMinute = startMinute + duration;
         return ranges.some(range => startMinute < Number(range[2].slice(0, 2)) * 60
           + Number(range[2].slice(3)) && endMinute > Number(range[1].slice(0, 2)) * 60
           + Number(range[1].slice(3)));
       });
+
       if (slotSnaps.some(s => s.exists()) || availabilitySnaps.some(s => s.exists())
         || overlapsProgrammed || overlapsLegacyProgrammed) {
         throw new Error("Hay una reserva o un trabajo programado que se superpone con ese horario. Reprogramalo o cancelalo antes de bloquearlo.");
