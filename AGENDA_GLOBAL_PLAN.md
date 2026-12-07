@@ -5,7 +5,7 @@
 - Zona horaria: `America/Argentina/Buenos_Aires`.
 - Disponibilidad ordinaria: todos los días, de 08:00 a 18:00.
 - Trabajos puntuales: bloques globales de 3 horas, con inicios a las 08:00, 11:00 y 14:00. El tramo 17:00–18:00 queda como margen y no se ofrece como turno puntual.
-- Trabajos programados: el cliente puede indicar fecha y hora preferidas entre 08:00 y 18:00. FG debe confirmarlas; la solicitud inicial no ocupa un bloque puntual.
+- Trabajos programados: el cliente propone fecha y hora; FG confirma. El inicio debe estar entre 08:00 y 17:45, en intervalos de 15 minutos, y la duración del servicio se configura desde administración.
 - Si no hay bloque puntual disponible, el cliente puede enviar una solicitud para coordinación, sin ocupar un horario.
 - La agenda es global. El cliente no elige ni ve técnicos.
 - FG administra el equipo y asigna manualmente cada trabajo.
@@ -28,10 +28,12 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 - La reserva puntual se crea en servidor con una transacción que valida servicio, precio, fecha, bloque, excepciones y ocupación.
 - La función de disponibilidad devuelve solo los tres bloques y su estado: disponible, ocupado, cerrado o vencido. No expone reservas ni motivos internos.
 - Las solicitudes programadas y las solicitudes pendientes de coordinación no ocupan bloques puntuales.
-- La confirmación de trabajos programados se ejecuta en Cloud Functions, valida el rol administrativo y crea un bloqueo determinista para impedir duplicados.
+- Cada servicio programado tiene una duración configurable en minutos (15 a 600, múltiplos de 15). La confirmación server-side valida el rol administrativo, la duración y que el trabajo termine como máximo a las 18:00.
+- La confirmación crea bloqueos deterministas por cada tramo de 15 minutos del intervalo completo; impide cruces aunque los trabajos tengan horas de inicio diferentes y permite horarios contiguos.
+- Se validan los cierres de FG por día o por bloque contra el intervalo completo. La duración queda guardada en la reserva confirmada.
 - La reprogramación de un trabajo programado mueve el bloqueo en una transacción y libera el anterior.
 - La reprogramación de reservas puntuales valida el bloque anterior, el destino y las excepciones antes de mover el bloqueo en una transacción administrativa.
-- La cancelación registra el estado y libera el bloqueo asociado cuando se verifica que pertenece a esa reserva.
+- La reprogramación y cancelación liberan todos los tramos anteriores cuando se verifica que pertenecen a esa reserva. Las reservas antiguas sin duración guardada usan la duración configurada en su servicio para detectar cruces.
 - La administración puede gestionar excepciones por día completo o por bloque; no se permite cerrar un tramo ya ocupado.
 - La asignación de técnicos y los estados operativos son internos de FG.
 - “Mis solicitudes” usa una función callable que devuelve campos permitidos y omite identificadores/nombres de técnicos y datos de contacto.
@@ -47,10 +49,10 @@ La modalidad se configura individualmente en cada servicio. Si un servicio no en
 ## Pruebas aprobadas
 
 La última ejecución completa de reservas y seguridad aprobó:
-- 8 pruebas de contrato de interfaz.
+- 11 pruebas de contrato de interfaz.
 - 11 pruebas de reglas de Firestore.
-- 25 pruebas de integración de funciones.
-- 44 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
+- 32 pruebas de integración de funciones.
+- 54 pruebas en total, sin fallos en la ejecución aprobada de GitHub Actions.
 
 ## Pendientes antes de publicar
 
