@@ -363,8 +363,9 @@ $("bookBtn").onclick = async () => {
       message("bookingMsg", "La fecha solicitada no puede ser anterior a hoy.");
       return;
     }
-    if (requestedTime < "08:00" || requestedTime > "18:00") {
-      message("bookingMsg", "Los trabajos programados se solicitan entre las 08:00 y las 18:00.");
+    const requestedMinutes = Number(requestedTime.slice(0, 2)) * 60 + Number(requestedTime.slice(3));
+    if (requestedTime < "08:00" || requestedTime > "17:45" || requestedMinutes % 15 !== 0) {
+      message("bookingMsg", "Los trabajos programados se solicitan entre las 08:00 y las 17:45, en intervalos de 15 minutos.");
       return;
     }
     if (requestedDate === todayLocal()) {
