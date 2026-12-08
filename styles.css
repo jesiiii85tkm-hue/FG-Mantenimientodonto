@@ -122,3 +122,23 @@ footer span{color:#718198}
   margin-bottom: 12px;
   display: block;
 }
+
+
+/* Agenda global de reservas */
+.slot-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:12px 0 18px}
+.slot-button{background:#eaf6fc;color:#123e70;border:1px solid #c8e6f5;padding:14px 10px}
+.slot-button:hover,.slot-button.selected{background:#102b50;color:#fff}
+.slot-button.unavailable{background:#f1f3f6;color:#8995a3;border-color:#e0e5eb;cursor:not-allowed;box-shadow:none;transform:none}
+@media(max-width:420px){.slot-grid{grid-template-columns:1fr}}
+
+
+/* Agenda global administrativa */
+.admin-agenda{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+.agenda-day{background:#f7faff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.agenda-day>strong{display:block;text-transform:capitalize;color:var(--navy);margin-bottom:9px}
+.agenda-slot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;margin-top:7px;border-radius:8px;font-size:12px}
+.agenda-slot b{white-space:nowrap}
+.agenda-slot span{text-align:right}
+.agenda-slot.free{background:#e8f6ed;color:#21623a}
+.agenda-slot.occupied{background:#fff0ed;color:#963e30}
+@media(max-width:480px){.admin-agenda{grid-template-columns:1fr}.agenda-slot{font-size:11px}}

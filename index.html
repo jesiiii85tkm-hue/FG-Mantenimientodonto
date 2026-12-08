@@ -18,7 +18,7 @@
   </a>
   <div class="top-actions">
     <nav class="top-links" aria-label="Navegación principal">
-      <a href="#catalog">Servicios</a>
+      <a href="#catalog" id="navCatalog">Servicios</a>
       <a href="#booking" id="navBooking">Reservas</a>
     </nav>
     <button id="logout" class="secondary hidden">Cerrar sesión</button>
@@ -34,7 +34,8 @@
     <label>Correo electrónico<input id="email" type="email" autocomplete="email" placeholder="tu correo"></label>
     <label>Contraseña<input id="password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></label>
     <div class="actions"><button id="login">Ingresar</button><button id="signup" class="secondary">Crear cuenta</button></div>
-    <p id="authMsg" class="msg"></p>
+    <button id="resetPassword" class="secondary" type="button">Recuperar contraseña</button>
+    <p id="authMsg" class="msg" aria-live="polite"></p>
   </section>
 
   <section id="app" class="hidden">
@@ -65,6 +66,7 @@
     <nav class="tabs" aria-label="Secciones de la aplicación">
       <button class="tab active" data-tab="catalog">Catálogo</button>
       <button class="tab" data-tab="booking">Reservar</button>
+      <button class="tab" data-tab="myRequests">Mis solicitudes</button>
       <button id="adminTab" class="tab hidden" data-tab="admin">Administración</button>
     </nav>
 
@@ -74,47 +76,55 @@
     </section>
 
     <section id="booking" class="tabpane hidden">
-      <div class="section-heading"><div><span class="eyebrow">RESERVA ONLINE</span><h2>Solicitar un turno</h2></div><p class="muted">Elegí técnico, fecha y horario disponible.</p></div>
+      <div class="section-heading"><div><span class="eyebrow">RESERVA ONLINE</span><h2>Solicitar un turno</h2></div><p class="muted">Contanos qué servicio necesitás y dónde está tu consultorio.</p></div>
       <div class="panel form-panel">
         <label>Servicio<select id="serviceSelect"><option value="">Elegí un servicio</option></select></label>
-       <label>Nombre del consultorio
-  <input id="clinicName" type="text" placeholder="Nombre del consultorio">
-</label>
-
-<label>Teléfono de contacto
-  <input id="phone" type="tel" placeholder="Tu teléfono">
-</label>
-
-<label>Provincia
-  <select id="province">
-    <option value="">Elegí una opción</option>
-    <option value="CABA">Capital Federal (CABA)</option>
-    <option value="Buenos Aires">Provincia de Buenos Aires</option>
-  </select>
-</label>
-
-<label>Localidad o barrio
-  <input id="location" type="text" placeholder="Ej. Florencio Varela, Palermo">
-</label>
-
-<label>Dirección exacta
-  <input id="address" type="text" placeholder="Calle, número, piso y departamento">
-</label>
-
-<label>Ubicación de Google Maps
-  <input id="mapsLink" type="url" placeholder="Pegá el enlace de ubicación">
-</label>
-        <label>Sede / técnico
-          <select id="technician"><option value="Morón">Técnico de Morón</option><option value="Florencio Varela">Técnico de Florencio Varela</option></select>
+        <label>Nombre y apellido
+          <input id="clientName" type="text" autocomplete="name" placeholder="Tu nombre y apellido" required>
         </label>
-        <div class="form-grid">
-          <label>Fecha<input id="bookDate" type="date"></label>
-          <label>Horario disponible<select id="bookTime"><option value="">Primero elegí técnico y fecha</option></select></label>
+        <label>Nombre del consultorio
+          <input id="clinicName" type="text" placeholder="Nombre del consultorio">
+        </label>
+        <label>Teléfono de contacto
+          <input id="phone" type="tel" placeholder="Tu teléfono">
+        </label>
+        <label>Zona
+          <select id="province">
+            <option value="">Elegí una zona</option>
+            <option value="CABA">Capital Federal (CABA)</option>
+            <option value="Conurbano bonaerense">Conurbano bonaerense</option>
+          </select>
+        </label>
+        <label>Localidad o barrio
+          <input id="location" type="text" placeholder="Ej. Florencio Varela, Morón, Palermo">
+        </label>
+        <label>Dirección exacta
+          <input id="address" type="text" placeholder="Calle, número, piso y departamento">
+        </label>
+        <label>Ubicación de Google Maps
+          <input id="mapsLink" type="url" placeholder="Pegá el enlace de ubicación">
+        </label>
+        <div id="punctualSchedule">
+          <label>Elegí el día<input id="bookingDate" type="date"></label>
+          <p class="muted small">Horarios disponibles para trabajos puntuales (bloques de 3 horas).</p>
+          <div id="availableSlots" class="slot-grid"><p class="muted">Elegí una fecha para consultar los horarios.</p></div>
         </div>
-       <label>Detalles del pedido<textarea id="details" rows="3" placeholder="Contanos brevemente qué necesitás"></textarea></label>
+        <div id="programmedSchedule" class="hidden">
+          <label>Fecha solicitada<input id="requestedDate" type="date"></label>
+          <label>Horario solicitado<input id="requestedTime" type="time" min="08:00" max="17:45" step="900"></label>
+          <small class="muted">La fecha y hora quedan sujetas a confirmación de FG.</small>
+        </div>
+        <label>Detalles del pedido<textarea id="details" rows="3" placeholder="Contanos brevemente qué necesitás"></textarea></label>
         <button id="bookBtn">Enviar solicitud de turno</button>
         <p id="bookingMsg" class="msg"></p>
-        <small class="muted">La solicitud queda pendiente de confirmación. Los horarios ocupados se bloquean automáticamente por técnico.</small>
+        <small class="muted">Si no hay bloques libres, podés enviar la solicitud para que FG coordine una alternativa. El horario no queda reservado hasta que haya disponibilidad.</small>
+      </div>
+    </section>
+
+    <section id="myRequests" class="tabpane hidden">
+      <div class="section-heading"><div><span class="eyebrow">SEGUIMIENTO</span><h2>Mis solicitudes</h2></div><p class="muted">Consultá el estado de tus pedidos y turnos.</p></div>
+      <div class="panel">
+        <div id="myRequestsList" aria-live="polite">Cargando tus solicitudes…</div>
       </div>
     </section>
 
@@ -124,11 +134,39 @@
         <h3>Agregar servicio al catálogo</h3>
         <label>Nombre<input id="newName" placeholder="Ej. Cambio de manguera"></label>
         <label>Descripción<textarea id="newDesc" rows="2" placeholder="Detalle del trabajo"></textarea></label>
+        <label>Modalidad del servicio<select id="newScheduleType"><option value="Puntual" selected>Puntual (bloque de 3 horas)</option><option value="Programado">Programado (fecha y hora a confirmar por FG)</option></select></label>
+        <div id="programDurationField" class="hidden">
+          <label>Duración estimada (minutos)
+            <input id="newDuration" type="number" min="15" max="600" step="15" value="" placeholder="Ej. 180">
+          </label>
+          <small class="muted">Se configura en tramos de 15 minutos. El trabajo debe finalizar como máximo a las 18:00.</small>
+        </div>
         <label>Precio (ARS)<input id="newPrice" type="number" min="0" placeholder="180000"></label>
-<label>Fotografía del servicio
-  <input id="newImage" type="file" accept="image/*">
-</label>
+        <label>Fotografía del servicio
+          <input id="newImage" type="file" accept="image/*">
+        </label>
         <button id="addService">Agregar servicio</button>
+      </div>
+      <div class="panel">
+        <h3>Equipo técnico</h3>
+        <p class="muted small">Administrá el equipo interno. Los clientes no ven esta información.</p>
+        <label>Nombre del técnico<input id="newTechnicianName" type="text" placeholder="Nombre y apellido"></label>
+        <button id="addTechnician" type="button">Agregar técnico</button>
+        <p id="technicianMsg" class="msg"></p>
+        <div id="adminTechnicians">Cargando técnicos…</div>
+      </div>
+      <div class="panel">
+        <h3>Agenda global · Próximos 7 días</h3>
+        <p class="muted small">Vista administrativa de los bloques reservados. La agenda es compartida y no depende del técnico asignado.</p>
+        <div class="assignment">
+          <label>Fecha de cierre<input id="exceptionDate" type="date"></label>
+          <label>Qué querés cerrar<select id="exceptionBlock"><option value="ALL">Día completo</option><option value="0800">08:00 a 11:00</option><option value="1100">11:00 a 14:00</option><option value="1400">14:00 a 17:00</option></select></label>
+          <label>Motivo<input id="exceptionReason" type="text" maxlength="160" placeholder="Ej.: feriado, vacaciones o mantenimiento interno"></label>
+          <button id="addException" type="button">Bloquear fecha o bloque</button>
+          <p id="exceptionMsg" class="msg"></p>
+        </div>
+        <div id="adminExceptions" class="admin-agenda"></div>
+        <div id="adminAgenda" class="admin-agenda">Cargando agenda…</div>
       </div>
       <div class="panel"><h3>Solicitudes recibidas</h3><div id="adminBookings">Cargando…</div></div>
       <div class="panel"><h3>Servicios publicados</h3><div id="adminServices"></div></div>
@@ -141,6 +179,11 @@
 <script type="module" src="app.js"></script>
 <script>
   document.getElementById('heroCatalog')?.addEventListener('click', () => {
+    document.querySelector('[data-tab="catalog"]')?.click();
+    document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
+  });
+  document.getElementById('navCatalog')?.addEventListener('click', (e) => {
+    e.preventDefault();
     document.querySelector('[data-tab="catalog"]')?.click();
     document.getElementById('catalog')?.scrollIntoView({behavior:'smooth'});
   });

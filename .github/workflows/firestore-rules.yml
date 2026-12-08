@@ -1,0 +1,81 @@
+name: Validar reglas de Firestore
+
+on:
+  push:
+    branches:
+      - fix/formulario-reservas
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'package.json'
+      - 'tests/**'
+      - 'functions/**'
+      - 'app.js'
+      - 'index.html'
+      - 'styles.css'
+      - 'sw.js'
+      - 'manifest.json'
+      - 'playwright.config.js'
+      - 'firestore.rules'
+      - 'scripts/**'
+      - '.github/workflows/firestore-rules.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'firestore.rules'
+      - 'firebase.json'
+      - 'package.json'
+      - 'tests/**'
+      - 'functions/**'
+      - '.github/workflows/firestore-rules.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: firestore-rules-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java para el emulador
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Verificar sintaxis de la aplicación web (módulo ES)
+        run: node --input-type=module --check < app.js
+
+      - name: Verificar sintaxis de la función de servidor
+        run: node --check functions/index.js
+
+      - name: Verificar sintaxis del cargador de datos de emulador
+        run: node --check scripts/seed-emulator.js
+
+      - name: Instalar dependencias de funciones
+        run: npm install --prefix functions --no-audit --no-fund
+
+      - name: Ejecutar pruebas de reglas e integración
+        run: npm run test:all
+
+      - name: Instalar Chromium para pruebas de navegador
+        run: npx playwright install --with-deps chromium
+
+      - name: Ejecutar pruebas de navegador con Firebase Emulator
+        run: npm run test:e2e

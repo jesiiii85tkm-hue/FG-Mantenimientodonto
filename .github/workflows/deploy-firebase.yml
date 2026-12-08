@@ -1,0 +1,55 @@
+name: Deploy FG Mantenimientos to Firebase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Set up Java for Firebase Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run UI contract tests
+        run: npm run test:ui
+      - name: Run Firestore rules tests
+        run: npm run test:rules
+      - name: Run Cloud Functions integration tests
+        run: npm run test:functions
+      - name: Run browser end-to-end tests
+        run: npm run test:e2e
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FG_MANTENIMIENTO_ODONTO }}
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+      - name: Deploy Hosting, Firestore rules and Cloud Functions
+        run: firebase deploy --project fg-mantenimiento-odonto --only hosting,firestore:rules,functions --non-interactive
