@@ -33,7 +33,7 @@ footer{text-align:center;background:white;border-top:1px solid var(--line);paddi
 <article class="card"><div class="pic">🔧</div><h3>Reparación de turbinas</h3><p>Servicio técnico para instrumental odontológico.</p><button type="button" data-service="Reparación de turbinas">Solicitar</button></article>
 </div></section>
 <section id="solicitud" class="panel"><span class="eyebrow">PEDIDO DE SERVICIO</span><h2>Contanos qué necesitás</h2><p class="muted">Elegí tus preferencias. El horario queda sujeto a confirmación de FG; enviar el pedido no significa que el turno ya esté reservado.</p>
-<form id="requestForm"><div class="form-grid">
+<form id="requestForm" method="post" target="fgReceiver"><input type="hidden" name="requestToken" id="requestToken"><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px"><iframe name="fgReceiver" id="fgReceiver" title="Recepción de solicitud" style="display:none"></iframe><div class="form-grid">
 <div class="field"><label for="client">Nombre y apellido</label><input id="client" name="client" required placeholder="Tu nombre"></div>
 <div class="field"><label for="clinic">Consultorio / clínica</label><input id="clinic" name="clinic" required placeholder="Nombre del consultorio"></div>
 <div class="field"><label for="phone">Teléfono / WhatsApp</label><input id="phone" name="phone" type="tel" required placeholder="11..."></div>
@@ -49,8 +49,30 @@ footer{text-align:center;background:white;border-top:1px solid var(--line);paddi
 </main>
 <footer><strong>FG MANTENIMIENTOS</strong><br>Servicio técnico odontológico · © FG Mantenimientos</footer>
 <script>
+const FG_APPS_SCRIPT_URL = ""; // Se completa con la URL /exec de tu implementación privada.
 const dateInput=document.getElementById('date');const today=new Date();dateInput.min=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+const requestForm=document.getElementById('requestForm');
+const notice=document.getElementById('notice');
+let activeToken='';
 document.querySelectorAll('[data-service]').forEach(b=>b.addEventListener('click',()=>{document.getElementById('service').value=b.dataset.service;document.getElementById('solicitud').scrollIntoView({behavior:'smooth'});}));
-document.getElementById('requestForm').addEventListener('submit',e=>{e.preventDefault();const n=document.getElementById('notice');n.style.display='block';n.textContent='¡Gracias! El formulario de prueba está completo. Todavía no se envió a FG ni se guardó una solicitud real; falta conectar el sistema de recepción.';});
+requestForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  notice.style.display='block';
+  if(!FG_APPS_SCRIPT_URL){notice.textContent='El formulario está preparado, pero todavía falta conectar la dirección privada de recepción de FG. No se envió ni guardó este pedido.';return;}
+  activeToken=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  document.getElementById('requestToken').value=activeToken;
+  requestForm.action=FG_APPS_SCRIPT_URL;
+  notice.textContent='Enviando tu solicitud…';
+  HTMLFormElement.prototype.submit.call(requestForm);
+});
+window.addEventListener('message',event=>{
+  if(!event.origin.endsWith('googleusercontent.com')&&!event.origin.endsWith('script.google.com'))return;
+  const data=event.data;
+  if(!data||data.type!=='FG_REQUEST_RESULT'||data.token!==activeToken)return;
+  notice.textContent=data.message;
+  notice.style.background=data.ok?'#e8f6ee':'#fff0ed';
+  if(data.ok)requestForm.reset();
+  activeToken='';
+});
 </script>
 </body></html>
