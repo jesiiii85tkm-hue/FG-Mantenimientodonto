@@ -22,14 +22,12 @@ const HEADERS = [
 function setup() {
   const props = PropertiesService.getScriptProperties();
   let spreadsheetId = props.getProperty("FG_SPREADSHEET_ID");
-  let spreadsheet;
+  let spreadsheet = spreadsheetId ? SpreadsheetApp.openById(spreadsheetId) : SpreadsheetApp.getActiveSpreadsheet();
 
-  if (spreadsheetId) {
-    spreadsheet = SpreadsheetApp.openById(spreadsheetId);
-  } else {
-    spreadsheet = SpreadsheetApp.create("FG Mantenimientos - Solicitudes");
-    props.setProperty("FG_SPREADSHEET_ID", spreadsheet.getId());
-  }
+  // Al estar vinculado a una hoja, usar esa misma hoja para que el dueño la encuentre fácilmente.
+  // Si el proyecto no está vinculado a una hoja, crear una nueva.
+  if (!spreadsheet) spreadsheet = SpreadsheetApp.create("FG Mantenimientos - Solicitudes");
+  props.setProperty("FG_SPREADSHEET_ID", spreadsheet.getId());
 
   let sheet = spreadsheet.getSheetByName("Solicitudes");
   if (!sheet) sheet = spreadsheet.insertSheet("Solicitudes");
