@@ -127,5 +127,5 @@ function response_(token, ok, message) {
     'parent.postMessage({type:"FG_REQUEST_RESULT",token:' + safeToken +
     ',ok:' + (ok ? "true" : "false") + ',message:' + safeMessage + '},"*");' +
     '</script></body></html>';
-  return HtmlService.createHtmlOutput(html);
+  return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
