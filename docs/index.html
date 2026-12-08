@@ -49,7 +49,7 @@ footer{text-align:center;background:white;border-top:1px solid var(--line);paddi
 </main>
 <footer><strong>FG MANTENIMIENTOS</strong><br>Servicio técnico odontológico · © FG Mantenimientos</footer>
 <script>
-const FG_APPS_SCRIPT_URL = ""; // Se completa con la URL /exec de tu implementación privada.
+const FG_APPS_SCRIPT_URL = ""; // Se completa con la URL /exec de recepción de FG.
 const dateInput=document.getElementById('date');const today=new Date();dateInput.min=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
 const requestForm=document.getElementById('requestForm');
 const notice=document.getElementById('notice');
@@ -58,7 +58,7 @@ document.querySelectorAll('[data-service]').forEach(b=>b.addEventListener('click
 requestForm.addEventListener('submit',e=>{
   e.preventDefault();
   notice.style.display='block';
-  if(!FG_APPS_SCRIPT_URL){notice.textContent='El formulario está preparado, pero todavía falta conectar la dirección privada de recepción de FG. No se envió ni guardó este pedido.';return;}
+  if(!FG_APPS_SCRIPT_URL){notice.textContent='El formulario está preparado, pero todavía falta conectar la dirección de recepción de FG. No se envió ni guardó este pedido.';return;}
   activeToken=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   document.getElementById('requestToken').value=activeToken;
   requestForm.action=FG_APPS_SCRIPT_URL;
