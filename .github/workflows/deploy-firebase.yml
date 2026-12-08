@@ -1,0 +1,37 @@
+name: Deploy FG Mantenimientos to Firebase
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install project dependencies
+        run: npm ci
+
+      - name: Run UI contract tests
+        run: npm run test:ui
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_FG_MANTENIMIENTO_ODONTO }}
+
+      - name: Install Firebase CLI
+        run: npm install --global firebase-tools
+
+      - name: Deploy Hosting, Firestore rules and Cloud Functions
+        run: firebase deploy --project fg-mantenimiento-odonto --only hosting,firestore:rules,functions --non-interactive
